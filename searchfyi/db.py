@@ -8,9 +8,28 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from searchfyi.turso import TursoConnection
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 DB_PATH = Path(os.environ.get("SEARCHFYI_DB_PATH", str(DATA_DIR / "searchfyi.db")))
+
+
+def _read_config_secret(key_name: str) -> str:
+    val = os.environ.get(key_name, "").strip()
+    if val:
+        return val
+    for fname in (".secrets", ".env"):
+        p = BASE_DIR / fname
+        if p.exists():
+            try:
+                for line in p.read_text(encoding="utf-8").splitlines():
+                    s = line.strip()
+                    if s and not s.startswith("#") and s.startswith(f"{key_name}="):
+                        return s.split("=", 1)[1].strip().strip("\"'")
+            except Exception:
+                pass
+    return ""
 
 CATEGORIES = [
     (
@@ -72,8 +91,14 @@ CATEGORIES = [
 ]
 
 
-def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
-    """Return a SQLite connection configured with row factory and foreign keys."""
+def get_connection(db_path: Path | None = None) -> sqlite3.Connection | TursoConnection:
+    """Return a Turso HTTP connection when configured, otherwise local SQLite connection."""
+    if db_path is None:
+        turso_url = _read_config_secret("TURSO_DATABASE_URL")
+        turso_token = _read_config_secret("TURSO_AUTH_TOKEN")
+        if turso_url and turso_token:
+            return TursoConnection(turso_url, turso_token)
+
     target = db_path or DB_PATH
     target.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(target), check_same_thread=False)
@@ -263,19 +288,18 @@ def init_db(db_path: Path | None = None) -> None:
             """
         )
 
-        for slug, name, desc, icon, order in CATEGORIES:
-            conn.execute(
-                """
-                INSERT INTO categories (slug, name, description, icon, sort_order)
-                VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(slug) DO UPDATE SET
-                    name = excluded.name,
-                    description = excluded.description,
-                    icon = excluded.icon,
-                    sort_order = excluded.sort_order
-                """,
-                (slug, name, desc, icon, order),
-            )
+        conn.executemany(
+            """
+            INSERT INTO categories (slug, name, description, icon, sort_order)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(slug) DO UPDATE SET
+                name = excluded.name,
+                description = excluded.description,
+                icon = excluded.icon,
+                sort_order = excluded.sort_order
+            """,
+            CATEGORIES,
+        )
 
         sources = [
             (
@@ -342,21 +366,20 @@ def init_db(db_path: Path | None = None) -> None:
                 "https://ubp.msme.gov.in/",
             ),
         ]
-        for s in sources:
-            conn.execute(
-                """
-                INSERT INTO data_sources (id, name, source_type, base_url, license, attribution_text, attribution_url)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(id) DO UPDATE SET
-                    name = excluded.name,
-                    source_type = excluded.source_type,
-                    base_url = excluded.base_url,
-                    license = excluded.license,
-                    attribution_text = excluded.attribution_text,
-                    attribution_url = excluded.attribution_url
-                """,
-                s,
-            )
+        conn.executemany(
+            """
+            INSERT INTO data_sources (id, name, source_type, base_url, license, attribution_text, attribution_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                name = excluded.name,
+                source_type = excluded.source_type,
+                base_url = excluded.base_url,
+                license = excluded.license,
+                attribution_text = excluded.attribution_text,
+                attribution_url = excluded.attribution_url
+            """,
+            sources,
+        )
 
         # Ensure password_hash column and unique email index exist on existing DBs
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}

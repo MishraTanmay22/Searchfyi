@@ -1278,27 +1278,17 @@ def sync_all_data(force_refresh: bool = False, geocode_missing: bool = False) ->
         conn.execute("DELETE FROM eligibility_rules")
         conn.execute("DELETE FROM opportunities")
 
-        slug_to_id: dict[str, int] = {}
         used_slugs: set[str] = set()
+        opp_rows: list[tuple[Any, ...]] = []
+        rec_by_slug: dict[str, dict[str, Any]] = {}
+        now_stamp = utcnow_iso()
         for rec in deduped_records:
             slug = rec["slug"]
             if slug in used_slugs:
                 slug = f"{slug}-{len(used_slugs)}"
             used_slugs.add(slug)
-            cur = conn.execute(
-                """
-                INSERT INTO opportunities (
-                    slug, dedupe_key, name, provider, category_slug, program_type,
-                    sector_tags_json, value_text, value_usd, value_inr,
-                    short_description, full_description, eligibility_summary, eligibility_json,
-                    countries_json, regions_text, india_eligible, stages_json,
-                    registration_required, dpiit_required, udyam_required, partner_required,
-                    max_funding_usd, max_age_years, social_categories_json, income_limit_inr,
-                    deadline_status, deadline_date, last_verified, apply_url, source_url,
-                    primary_source, attributions_json, is_govt, is_marginalized_focus,
-                    is_featured, calculator_preset_json, updated_at
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-                """,
+            rec_by_slug[slug] = rec
+            opp_rows.append(
                 (
                     slug,
                     rec["dedupe_key"],
@@ -1337,35 +1327,85 @@ def sync_all_data(force_refresh: bool = False, geocode_missing: bool = False) ->
                     int(rec.get("is_marginalized_focus") or 0),
                     int(rec.get("is_featured") or 0),
                     json.dumps(rec["calculator_preset"]) if rec.get("calculator_preset") else None,
-                    utcnow_iso(),
-                ),
-            )
-            opp_id = int(cur.lastrowid)
-            slug_to_id[slug] = opp_id
-            rules = _build_rules_for_opportunity(opp_id, rec)
-            if rules:
-                conn.executemany(
-                    """
-                    INSERT INTO eligibility_rules (opportunity_id, rule_key, operator, rule_value, severity, explanation)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                    """,
-                    rules,
+                    now_stamp,
                 )
+            )
+
+        conn.executemany(
+            """
+            INSERT INTO opportunities (
+                slug, dedupe_key, name, provider, category_slug, program_type,
+                sector_tags_json, value_text, value_usd, value_inr,
+                short_description, full_description, eligibility_summary, eligibility_json,
+                countries_json, regions_text, india_eligible, stages_json,
+                registration_required, dpiit_required, udyam_required, partner_required,
+                max_funding_usd, max_age_years, social_categories_json, income_limit_inr,
+                deadline_status, deadline_date, last_verified, apply_url, source_url,
+                primary_source, attributions_json, is_govt, is_marginalized_focus,
+                is_featured, calculator_preset_json, updated_at
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            """,
+            opp_rows,
+        )
+
+        slug_to_id: dict[str, int] = {
+            r["slug"]: int(r["id"])
+            for r in conn.execute("SELECT id, slug FROM opportunities").fetchall()
+        }
+        all_rules: list[tuple[Any, ...]] = []
+        for slug, opp_id in slug_to_id.items():
+            rec = rec_by_slug.get(slug)
+            if rec:
+                all_rules.extend(_build_rules_for_opportunity(opp_id, rec))
+        if all_rules:
+            conn.executemany(
+                """
+                INSERT INTO eligibility_rules (opportunity_id, rule_key, operator, rule_value, severity, explanation)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                all_rules,
+            )
 
         # Restore saved bookmarks
-        for sb in saved_backup:
-            if sb["slug"] in slug_to_id:
-                conn.execute(
+        if saved_backup:
+            bookmark_rows = [
+                (sb["user_id"], slug_to_id[sb["slug"]], sb["notes"])
+                for sb in saved_backup
+                if sb["slug"] in slug_to_id
+            ]
+            if bookmark_rows:
+                conn.executemany(
                     "INSERT OR IGNORE INTO saved_opportunities (user_id, opportunity_id, notes) VALUES (?, ?, ?)",
-                    (sb["user_id"], slug_to_id[sb["slug"]], sb["notes"]),
+                    bookmark_rows,
                 )
 
         # Lending partners
         partners = parse_nsfdc_partner_files(RAW_DIR / "nsfdc")
         partners = geocode_partners(partners, fetch_missing=geocode_missing)
         conn.execute("DELETE FROM lending_partners")
-        for p in partners:
-            conn.execute(
+        partner_rows = [
+            (
+                p["slug"],
+                p["name"],
+                p["partner_type"],
+                p["state"],
+                p["district_city"],
+                p["address"],
+                p["pincode"],
+                p["contact_info"],
+                json.dumps(p["schemes"]),
+                p["website"],
+                p["authorization_details"],
+                p["latitude"],
+                p["longitude"],
+                p["coord_verified"],
+                p["source_name"],
+                p["source_url"],
+            )
+            for p in partners
+        ]
+        if partner_rows:
+            conn.executemany(
                 """
                 INSERT INTO lending_partners (
                     slug, name, partner_type, state, district_city, address, pincode,
@@ -1373,24 +1413,7 @@ def sync_all_data(force_refresh: bool = False, geocode_missing: bool = False) ->
                     latitude, longitude, coord_verified, source_name, source_url
                 ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """,
-                (
-                    p["slug"],
-                    p["name"],
-                    p["partner_type"],
-                    p["state"],
-                    p["district_city"],
-                    p["address"],
-                    p["pincode"],
-                    p["contact_info"],
-                    json.dumps(p["schemes"]),
-                    p["website"],
-                    p["authorization_details"],
-                    p["latitude"],
-                    p["longitude"],
-                    p["coord_verified"],
-                    p["source_name"],
-                    p["source_url"],
-                ),
+                partner_rows,
             )
 
         conn.execute(

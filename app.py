@@ -101,7 +101,23 @@ def _serialize_opp(row: sqlite3.Row | dict[str, Any], saved_ids: set[int] | None
 
 
 def _ensure_bootstrapped() -> None:
-    """Initialize SQLite schema and bootstrap from local cache if DB is empty."""
+    """Fast-check database readiness; initialize & seed only when empty."""
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT COUNT(*) AS c FROM opportunities").fetchone()
+        if row and int(row["c"]) > 0:
+            # Ensure users table has password_hash on fast path too
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+            if "password_hash" in cols:
+                return
+    except Exception:
+        pass
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
     init_db()
     conn = get_connection()
     try:
