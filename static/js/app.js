@@ -1315,7 +1315,12 @@ async function submitAssistantQuery(question) {
       method: "POST",
       body: JSON.stringify({ question: q }),
     });
-    const modeLabel = res.mode === "grounded_llm" ? "Grounded LLM + SQLite" : "Grounded SQLite Retrieval";
+    const modeLabel =
+      res.mode === "grounded_openrouter"
+        ? "AI Assistant (OpenRouter + Verified DB)"
+        : res.mode === "grounded_llm"
+          ? "AI Assistant (Gemini + Verified DB)"
+          : "Grounded SQLite Retrieval";
     const cardsHtml = (res.opportunities || [])
       .map(
         (o) => `

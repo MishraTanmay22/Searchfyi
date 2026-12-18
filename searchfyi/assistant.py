@@ -6,12 +6,31 @@ import json
 import os
 import re
 import sqlite3
+from pathlib import Path
 from typing import Any
 
 import requests
 
-from searchfyi.db import parse_json_field
+from searchfyi.db import BASE_DIR, parse_json_field
 from searchfyi.matching import evaluate_opportunity
+
+
+def _get_secret(key_name: str) -> str:
+    """Read secret from environment or local .secrets / .env files."""
+    val = os.environ.get(key_name, "").strip()
+    if val:
+        return val
+    for fname in (".secrets", ".env"):
+        p = BASE_DIR / fname
+        if p.exists():
+            try:
+                for line in p.read_text(encoding="utf-8").splitlines():
+                    s = line.strip()
+                    if s and not s.startswith("#") and s.startswith(f"{key_name}="):
+                        return s.split("=", 1)[1].strip().strip("\"'")
+            except Exception:
+                pass
+    return ""
 
 
 def _extract_query_intent(question: str) -> dict[str, Any]:
@@ -161,11 +180,12 @@ def _retrieve_grounded_records(
     return intent, top_opps, partners
 
 
-def _optional_llm_summary(question: str, opps: list[dict[str, Any]], partners: list[dict[str, Any]]) -> str | None:
-    """Optionally call Gemini API if GEMINI_API_KEY is configured, strictly grounded in provided records."""
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key or not opps:
-        return None
+def _optional_llm_summary(
+    question: str, opps: list[dict[str, Any]], partners: list[dict[str, Any]]
+) -> tuple[str | None, str | None]:
+    """Use OpenRouter (OPENROUTER_API_KEY) or Gemini (GEMINI_API_KEY) strictly grounded in SQLite records."""
+    if not opps:
+        return None, None
 
     context_items = [
         {
@@ -180,26 +200,75 @@ def _optional_llm_summary(question: str, opps: list[dict[str, Any]], partners: l
         }
         for o in opps[:6]
     ]
+    partner_items = [
+        {"name": p["name"], "type": p["partner_type"], "state": p["state"], "address": p["address"]}
+        for p in partners[:4]
+    ]
     prompt = (
         "You are Searchfyi's grounded opportunity assistant. Answer the user's question concisely "
-        "using ONLY the verified records below. Do NOT invent eligibility conditions, dollar/INR amounts, "
-        "or URLs. Always cite official programme names and eligibility nuances directly from the context.\n\n"
+        "in plain readable bullet points using ONLY the verified records below. "
+        "Do NOT invent eligibility conditions, monetary amounts, or URLs. "
+        "Always cite official programme names and key eligibility requirements directly from the context.\n\n"
         f"User question: {question}\n\n"
         f"Verified database records:\n{json.dumps(context_items, indent=2)}"
+        + (f"\n\nAuthorized lending partners:\n{json.dumps(partner_items, indent=2)}" if partner_items else "")
     )
-    try:
-        resp = requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}",
-            json={"contents": [{"parts": [{"text": prompt}]}]},
-            timeout=15,
-        )
-        if resp.status_code == 200:
-            data = resp.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            return text.strip()
-    except Exception:
-        return None
-    return None
+
+    or_key = _get_secret("OPENROUTER_API_KEY")
+    if or_key:
+        for model in [
+            os.environ.get("OPENROUTER_MODEL", "").strip() or "openrouter/free",
+            "nvidia/nemotron-3.5-super-vl:free",
+            "google/gemma-4-26b-a4b-it:free",
+        ]:
+            try:
+                resp = requests.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {or_key}",
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": "http://localhost:5050",
+                        "X-Title": "Searchfyi",
+                    },
+                    json={
+                        "model": model,
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": "You are a concise, accurate startup and government scheme assistant. Rely strictly on the provided verified database context.",
+                            },
+                            {"role": "user", "content": prompt},
+                        ],
+                        "max_tokens": 900,
+                        "temperature": 0.2,
+                    },
+                    timeout=20,
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    msg = (data.get("choices") or [{}])[0].get("message", {})
+                    content = (msg.get("content") or "").strip()
+                    if content:
+                        return content, "grounded_openrouter"
+            except Exception:
+                continue
+
+    gem_key = _get_secret("GEMINI_API_KEY")
+    if gem_key:
+        try:
+            resp = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gem_key}",
+                json={"contents": [{"parts": [{"text": prompt}]}]},
+                timeout=15,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if text:
+                    return text, "grounded_llm"
+        except Exception:
+            pass
+    return None, None
 
 
 def answer_question(
@@ -219,9 +288,9 @@ def answer_question(
 
     intent, opps, partners = _retrieve_grounded_records(conn, q_clean, profile=profile, limit=8)
 
-    llm_answer = _optional_llm_summary(q_clean, opps, partners)
-    if llm_answer:
-        mode = "grounded_llm"
+    llm_answer, llm_mode = _optional_llm_summary(q_clean, opps, partners)
+    if llm_answer and llm_mode:
+        mode = llm_mode
         answer = llm_answer
     else:
         mode = "grounded_db"
