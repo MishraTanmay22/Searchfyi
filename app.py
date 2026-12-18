@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import sqlite3
 from typing import Any
 
 from flask import Flask, g, jsonify, render_template, request
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from searchfyi.assistant import answer_question
 from searchfyi.calculator import calculate_repayment
@@ -128,6 +130,97 @@ def api_health():
     opp_count = conn.execute("SELECT COUNT(*) FROM opportunities").fetchone()[0]
     partner_count = conn.execute("SELECT COUNT(*) FROM lending_partners").fetchone()[0]
     return jsonify({"status": "ok", "app": "Searchfyi", "opportunities": opp_count, "partners": partner_count})
+
+
+def _public_user(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "email": row["email"],
+        "session_key": row["session_key"],
+    }
+
+
+@app.route("/api/auth/me")
+def api_auth_me():
+    conn = get_db()
+    skey = _get_session_key()
+    row = conn.execute(
+        "SELECT id, name, email, password_hash, session_key FROM users WHERE session_key = ?",
+        (skey,),
+    ).fetchone()
+    if row and row["email"] and row["password_hash"]:
+        return jsonify({"user": _public_user(row)})
+    return jsonify({"user": None})
+
+
+@app.route("/api/auth/signup", methods=["POST"])
+def api_auth_signup():
+    conn = get_db()
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+
+    if not name or not email or "@" not in email or "." not in email:
+        return jsonify({"error": "Please enter your full name and a valid email address."}), 400
+    if len(password) < 4:
+        return jsonify({"error": "Password must be at least 4 characters."}), 400
+
+    existing = conn.execute("SELECT id FROM users WHERE LOWER(email) = ?", (email,)).fetchone()
+    if existing:
+        return jsonify({"error": "An account with this email already exists. Please log in."}), 409
+
+    skey = secrets.token_urlsafe(24)
+    pw_hash = generate_password_hash(password)
+    cur = conn.execute(
+        "INSERT INTO users (session_key, name, email, password_hash) VALUES (?, ?, ?, ?)",
+        (skey, name, email, pw_hash),
+    )
+    new_uid = int(cur.lastrowid)
+
+    # Carry over any saved opportunities from current guest session
+    guest_key = _get_session_key()
+    guest = conn.execute("SELECT id FROM users WHERE session_key = ?", (guest_key,)).fetchone()
+    if guest and int(guest["id"]) != new_uid:
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO saved_opportunities (user_id, opportunity_id, notes)
+            SELECT ?, opportunity_id, notes FROM saved_opportunities WHERE user_id = ?
+            """,
+            (new_uid, guest["id"]),
+        )
+    conn.commit()
+    user_row = conn.execute(
+        "SELECT id, name, email, session_key FROM users WHERE id = ?",
+        (new_uid,),
+    ).fetchone()
+    return jsonify({"user": _public_user(user_row)}), 201
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def api_auth_login():
+    conn = get_db()
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+
+    if not email or not password:
+        return jsonify({"error": "Email and password are required."}), 400
+
+    row = conn.execute(
+        "SELECT id, name, email, password_hash, session_key FROM users WHERE LOWER(email) = ?",
+        (email,),
+    ).fetchone()
+    if not row or not row["password_hash"] or not check_password_hash(row["password_hash"], password):
+        return jsonify({"error": "Invalid email or password."}), 401
+
+    return jsonify({"user": _public_user(row)})
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def api_auth_logout():
+    return jsonify({"status": "logged_out"})
 
 
 @app.route("/api/categories")

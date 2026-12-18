@@ -178,11 +178,33 @@ def test_sources_and_homepage() -> None:
     assert r_home.status_code == 200
     assert b"Searchfyi" in r_home.data
     assert b"SchemeScout" not in r_home.data
+    assert b"auth-modal" in r_home.data
 
     r_src = client.get("/api/sources")
     assert r_src.status_code == 200
     src_ids = {s["id"] for s in r_src.get_json()["sources"]}
     assert {"creditbase", "foundersprime", "startupperks", "startupcredits_fyi", "startup_india", "nsfdc", "ubp_msme"} <= src_ids
+
+
+def test_auth_signup_and_login() -> None:
+    import secrets
+    client = app.test_client()
+    email = f"founder_{secrets.token_hex(4)}@example.com"
+    r_up = client.post("/api/auth/signup", json={"name": "Test User", "email": email, "password": "pass1234"})
+    assert r_up.status_code == 201
+    user = r_up.get_json()["user"]
+    assert user["email"] == email
+
+    r_bad = client.post("/api/auth/login", json={"email": email, "password": "wrong"})
+    assert r_bad.status_code == 401
+
+    r_in = client.post("/api/auth/login", json={"email": email, "password": "pass1234"})
+    assert r_in.status_code == 200
+    assert r_in.get_json()["user"]["session_key"] == user["session_key"]
+
+    r_me = client.get("/api/auth/me", headers={"X-Session-Key": user["session_key"]})
+    assert r_me.status_code == 200
+    assert r_me.get_json()["user"]["email"] == email
 
 
 if __name__ == "__main__":
@@ -193,4 +215,5 @@ if __name__ == "__main__":
     test_lending_partners_locator()
     test_assistant_grounding_and_bookmarks()
     test_sources_and_homepage()
-    print("ALL 7 SEARCHFYI TEST SUITES PASSED!")
+    test_auth_signup_and_login()
+    print("ALL 8 SEARCHFYI TEST SUITES PASSED!")

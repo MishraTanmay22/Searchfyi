@@ -2,6 +2,7 @@
 
 const LS_KEYS = {
   SESSION: "searchfyi_session_key",
+  USER: "searchfyi_user",
   PROFILE: "searchfyi_profile",
   SAVED_SLUGS: "searchfyi_saved_slugs",
   CALC_STATE: "searchfyi_calc_state",
@@ -28,7 +29,12 @@ async function apiFetch(url, options = {}) {
   const resp = await fetch(url, { ...options, headers });
   if (!resp.ok) {
     const text = await resp.text();
-    throw new Error(`HTTP ${resp.status}: ${text}`);
+    let msg = `HTTP ${resp.status}: ${text}`;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && parsed.error) msg = parsed.error;
+    } catch {}
+    throw new Error(msg);
   }
   return resp.json();
 }
@@ -116,6 +122,8 @@ const state = {
     page: 1,
   },
   profile: null,
+  user: null,
+  pendingAuthRedirect: null,
   calcPresets: [],
   donutChart: null,
   barChart: null,
@@ -1402,9 +1410,199 @@ async function triggerLiveSync() {
   }
 }
 
+// ---------------- Account Auth (Login / Signup) ----------------
+function updateAuthUI() {
+  const landingBox = document.getElementById("landing-auth-actions");
+  const portalBox = document.getElementById("portal-auth-box");
+  const u = state.user;
+
+  if (landingBox) {
+    if (u) {
+      landingBox.innerHTML = `
+        <button onclick="navigateTo('dashboard')" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+          ${esc(u.name || u.email)} · Dashboard
+        </button>
+        <button onclick="logoutUser()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition">
+          Log out
+        </button>
+      `;
+    } else {
+      landingBox.innerHTML = `
+        <button onclick="openAuthModal('login')" class="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+          Log in
+        </button>
+        <button onclick="openAuthModal('signup')" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition">
+          Sign up
+        </button>
+      `;
+    }
+  }
+
+  if (portalBox) {
+    if (u) {
+      portalBox.innerHTML = `
+        <span class="text-xs font-medium text-slate-700 max-w-[130px] truncate">${esc(u.name || u.email)}</span>
+        <button onclick="logoutUser()" class="px-2.5 py-1 rounded-md border border-slate-200 text-xs text-slate-600 hover:bg-slate-50">Log out</button>
+      `;
+    } else {
+      portalBox.innerHTML = `
+        <button onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-medium hover:bg-slate-50">Log in</button>
+        <button onclick="openAuthModal('signup')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-medium hover:bg-slate-800">Sign up</button>
+      `;
+    }
+  }
+}
+
+function handleEligibilityClick() {
+  if (!state.user) {
+    state.pendingAuthRedirect = "profile";
+    openAuthModal("login", "Please log in or sign up before checking your eligibility.");
+    return;
+  }
+  navigateTo("profile");
+}
+
+function openAuthModal(tab = "login", subtitle = "") {
+  const modal = document.getElementById("auth-modal");
+  if (!modal) return;
+  const errEl = document.getElementById("auth-error");
+  if (errEl) {
+    errEl.classList.add("hidden");
+    errEl.textContent = "";
+  }
+  const subEl = document.getElementById("auth-subtitle");
+  if (subEl) {
+    subEl.textContent = subtitle || "Sign in or create an account to save & check eligibility.";
+  }
+  switchAuthTab(tab);
+  modal.classList.remove("hidden");
+  lucide.createIcons();
+}
+
+function closeAuthModal() {
+  document.getElementById("auth-modal")?.classList.add("hidden");
+  state.pendingAuthRedirect = null;
+}
+
+function switchAuthTab(tab) {
+  const loginForm = document.getElementById("login-form");
+  const signupForm = document.getElementById("signup-form");
+  const tabLogin = document.getElementById("auth-tab-login");
+  const tabSignup = document.getElementById("auth-tab-signup");
+  const errEl = document.getElementById("auth-error");
+  if (errEl) errEl.classList.add("hidden");
+
+  if (tab === "signup") {
+    loginForm.classList.add("hidden");
+    signupForm.classList.remove("hidden");
+    tabSignup.className = "py-2 rounded-md bg-white text-slate-900 shadow-sm transition";
+    tabLogin.className = "py-2 rounded-md text-slate-600 hover:text-slate-900 transition";
+  } else {
+    signupForm.classList.add("hidden");
+    loginForm.classList.remove("hidden");
+    tabLogin.className = "py-2 rounded-md bg-white text-slate-900 shadow-sm transition";
+    tabSignup.className = "py-2 rounded-md text-slate-600 hover:text-slate-900 transition";
+  }
+}
+
+function togglePasswordVis(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isPass = input.type === "password";
+  input.type = isPass ? "text" : "password";
+  btn.innerHTML = `<i data-lucide="${isPass ? "eye-off" : "eye"}" class="w-4 h-4"></i>`;
+  lucide.createIcons();
+}
+
+async function onAuthSuccess(user) {
+  state.user = user;
+  localStorage.setItem(LS_KEYS.USER, JSON.stringify(user));
+  localStorage.setItem(LS_KEYS.SESSION, user.session_key);
+  // Clear stale cached profile from previous session before loading this account's profile
+  localStorage.removeItem(LS_KEYS.PROFILE);
+  state.profile = null;
+  updateSidebarProfileStatus(null);
+  updateAuthUI();
+  await hydrateFromLocalStorage();
+
+  const nextView = state.pendingAuthRedirect;
+  closeAuthModal();
+  if (nextView) {
+    navigateTo(nextView);
+  } else if (state.activeView === "home") {
+    loadLandingHome();
+  } else if (state.activeView === "dashboard") {
+    loadDashboard();
+  } else if (state.activeView === "directory") {
+    loadDirectory();
+  }
+}
+
+async function submitLogin(e) {
+  e.preventDefault();
+  const errEl = document.getElementById("auth-error");
+  errEl.classList.add("hidden");
+  const email = document.getElementById("login-email").value.trim();
+  const password = document.getElementById("login-password").value;
+  try {
+    const res = await apiFetch("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+    await onAuthSuccess(res.user);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("hidden");
+  }
+}
+
+async function submitSignup(e) {
+  e.preventDefault();
+  const errEl = document.getElementById("auth-error");
+  errEl.classList.add("hidden");
+  const name = document.getElementById("signup-name").value.trim();
+  const email = document.getElementById("signup-email").value.trim();
+  const password = document.getElementById("signup-password").value;
+  try {
+    const res = await apiFetch("/api/auth/signup", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password }),
+    });
+    await onAuthSuccess(res.user);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("hidden");
+  }
+}
+
+async function logoutUser() {
+  try {
+    await apiFetch("/api/auth/logout", { method: "POST" });
+  } catch {}
+  state.user = null;
+  state.profile = null;
+  localStorage.removeItem(LS_KEYS.USER);
+  localStorage.removeItem(LS_KEYS.PROFILE);
+  localStorage.removeItem(LS_KEYS.SAVED_SLUGS);
+  localStorage.setItem(LS_KEYS.SESSION, "founder-" + Math.random().toString(36).slice(2, 10) + "-" + Date.now().toString(36));
+  updateSidebarProfileStatus(null);
+  updateAuthUI();
+  navigateTo("home");
+}
+
 // ---------------- Boot & Event Listeners ----------------
 async function hydrateFromLocalStorage() {
   try {
+    const me = await apiFetch("/api/auth/me");
+    if (me && me.user) {
+      state.user = me.user;
+      localStorage.setItem(LS_KEYS.USER, JSON.stringify(me.user));
+    } else {
+      state.user = null;
+      localStorage.removeItem(LS_KEYS.USER);
+    }
+    updateAuthUI();
+
     const cachedProfile = JSON.parse(localStorage.getItem(LS_KEYS.PROFILE) || "null");
     const serverProf = await apiFetch("/api/profile");
     if (serverProf.profile) {
@@ -1429,9 +1627,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   lucide.createIcons();
   await hydrateFromLocalStorage();
 
+  // Auth forms
+  document.getElementById("login-form")?.addEventListener("submit", submitLogin);
+  document.getElementById("signup-form")?.addEventListener("submit", submitSignup);
+
   // Sidebar navigation
   document.querySelectorAll("[data-nav]").forEach((btn) => {
-    btn.addEventListener("click", () => navigateTo(btn.getAttribute("data-nav")));
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-nav");
+      if (target === "profile" && !state.user) {
+        handleEligibilityClick();
+      } else {
+        navigateTo(target);
+      }
+    });
   });
 
   // Mobile sidebar toggles
@@ -1532,12 +1741,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     submitAssistantQuery(q);
   });
 
-  // Close modal on backdrop click or Escape
+  // Close modals on backdrop click or Escape
   document.getElementById("opp-modal")?.addEventListener("click", (e) => {
     if (e.target.id === "opp-modal") closeOppModal();
   });
+  document.getElementById("auth-modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "auth-modal") closeAuthModal();
+  });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeOppModal();
+    if (e.key === "Escape") {
+      closeOppModal();
+      closeAuthModal();
+    }
   });
 
   // Initial route from hash

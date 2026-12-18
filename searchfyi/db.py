@@ -94,6 +94,7 @@ def init_db(db_path: Path | None = None) -> None:
                 session_key TEXT UNIQUE NOT NULL,
                 name TEXT DEFAULT '',
                 email TEXT DEFAULT '',
+                password_hash TEXT DEFAULT '',
                 created_at TEXT NOT NULL DEFAULT (datetime('now'))
             );
 
@@ -356,6 +357,12 @@ def init_db(db_path: Path | None = None) -> None:
                 """,
                 s,
             )
+
+        # Ensure password_hash column and unique email index exist on existing DBs
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "password_hash" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT DEFAULT ''")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email != ''")
 
         # Ensure default local demo user exists for single-click usability
         conn.execute(

@@ -13,7 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <link rel="stylesheet" href="/static/css/app.css?v=3" />
+  <link rel="stylesheet" href="/static/css/app.css?v=4" />
 </head>
 <body class="bg-white text-slate-900 min-h-screen flex flex-col">
 
@@ -34,14 +34,17 @@
         </a>
         <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
           <button onclick="navigateTo('directory')" class="hover:text-slate-900 transition">Programs</button>
-          <button onclick="navigateTo('profile')" class="hover:text-slate-900 transition">Eligibility</button>
+          <button onclick="handleEligibilityClick()" class="hover:text-slate-900 transition">Eligibility</button>
           <button onclick="navigateTo('calculator')" class="hover:text-slate-900 transition">Calculator</button>
           <button onclick="navigateTo('partners')" class="hover:text-slate-900 transition">Partners</button>
           <button onclick="navigateTo('assistant')" class="hover:text-slate-900 transition">Assistant</button>
         </nav>
-        <div class="flex items-center gap-2.5">
-          <button onclick="navigateTo('dashboard')" class="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
-            Dashboard
+        <div id="landing-auth-actions" class="flex items-center gap-2">
+          <button onclick="openAuthModal('login')" class="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            Log in
+          </button>
+          <button onclick="openAuthModal('signup')" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition">
+            Sign up
           </button>
         </div>
       </div>
@@ -58,7 +61,7 @@
         </p>
 
         <div class="pt-3 flex flex-wrap items-center justify-center gap-3">
-          <button onclick="navigateTo('profile')" class="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition inline-flex items-center gap-2">
+          <button onclick="handleEligibilityClick()" class="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition inline-flex items-center gap-2">
             <i data-lucide="user-check" class="w-4 h-4"></i>
             <span>Check My Eligibility</span>
           </button>
@@ -172,7 +175,7 @@
         <span class="font-bold text-base tracking-tight text-slate-900">Searchfyi</span>
       </button>
     </div>
-    <button onclick="navigateTo('profile')" class="text-xs font-medium px-2.5 py-1.5 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50">
+    <button onclick="handleEligibilityClick()" class="text-xs font-medium px-2.5 py-1.5 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50">
       Eligibility Check
     </button>
   </header>
@@ -256,7 +259,7 @@
             <span id="sidebar-profile-badge" class="badge badge-slate">Not set</span>
           </div>
           <p id="sidebar-profile-hint" class="text-slate-500 mb-2.5 leading-relaxed">Complete your founder profile for deterministic eligibility matching.</p>
-          <button onclick="navigateTo('profile')" class="w-full py-1.5 px-3 rounded-md bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition">
+          <button onclick="handleEligibilityClick()" class="w-full py-1.5 px-3 rounded-md bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition">
             Configure Profile
           </button>
         </div>
@@ -284,6 +287,9 @@
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
             <span>Ask Assistant</span>
           </button>
+          <div id="portal-auth-box" class="flex items-center gap-2 pl-2 border-l border-slate-200">
+            <button onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-medium hover:bg-slate-50">Log in</button>
+          </div>
         </div>
       </div>
 
@@ -299,7 +305,7 @@
                 <h1 class="text-2xl font-bold tracking-tight text-slate-900">Featured Opportunities Overview</h1>
                 <p class="mt-1 text-sm text-slate-600">Curated highlights across verified Indian government schemes, SC/marginalized loans, and private startup credits.</p>
               </div>
-              <button onclick="navigateTo('profile')" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 shrink-0">
+              <button onclick="handleEligibilityClick()" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 shrink-0">
                 Run Eligibility Check
               </button>
             </div>
@@ -907,6 +913,88 @@
     </div>
   </div>
 
-  <script src="/static/js/app.js?v=3"></script>
+  <!-- Login / Sign up Auth Modal -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="searchfyi-logo-badge w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <svg class="searchfyi-logo-svg w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="20" y1="20" x2="16.2" y2="16.2" />
+              <circle class="search-pulse" cx="11" cy="11" r="2.2" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900 leading-none">Searchfyi Account</h3>
+            <p id="auth-subtitle" class="text-[11px] text-slate-500 mt-1">Sign in or create an account to save &amp; check eligibility.</p>
+          </div>
+        </div>
+        <button onclick="closeAuthModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Tab Switcher -->
+        <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-lg text-xs font-semibold">
+          <button id="auth-tab-login" type="button" onclick="switchAuthTab('login')" class="py-2 rounded-md bg-white text-slate-900 shadow-sm transition">
+            Log in
+          </button>
+          <button id="auth-tab-signup" type="button" onclick="switchAuthTab('signup')" class="py-2 rounded-md text-slate-600 hover:text-slate-900 transition">
+            Sign up
+          </button>
+        </div>
+
+        <div id="auth-error" class="hidden p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Email Address</label>
+            <input id="login-email" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Password</label>
+            <div class="relative">
+              <input id="login-password" type="password" required placeholder="Enter your password" class="w-full pl-3.5 pr-10 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900" />
+              <button type="button" onclick="togglePasswordVis('login-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700" aria-label="Toggle password visibility">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+            Log in
+          </button>
+        </form>
+
+        <!-- Sign Up Form -->
+        <form id="signup-form" class="hidden space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+            <input id="signup-name" type="text" required placeholder="Your full name" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Email Address</label>
+            <input id="signup-email" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Password</label>
+            <div class="relative">
+              <input id="signup-password" type="password" required minlength="4" placeholder="Create a password (min 4 chars)" class="w-full pl-3.5 pr-10 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900" />
+              <button type="button" onclick="togglePasswordVis('signup-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700" aria-label="Toggle password visibility">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+            Create Account
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js?v=4"></script>
 </body>
 </html>
