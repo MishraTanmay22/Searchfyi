@@ -166,9 +166,26 @@ body {
 #partner-map {
   height: 540px;
   width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  border: 1px solid #e5e5e5;
   z-index: 1;
+  background: #0d0d0d;
+}
+
+#partner-map.osm-theme-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(93%) contrast(92%) grayscale(25%);
+}
+
+#partner-map.osm-theme-clean .leaflet-tile-pane {
+  filter: saturate(0.45) contrast(1.04) brightness(1.03);
+}
+
+#partner-map.osm-theme-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(93%) contrast(92%) grayscale(25%);
+}
+
+#partner-map.osm-theme-clean .leaflet-tile-pane {
+  filter: saturate(0.45) contrast(1.04) brightness(1.03);
 }
 
 .iconic-pin {
@@ -180,7 +197,7 @@ body {
   border-radius: 9999px;
   border: 2px solid #ffffff;
   color: #ffffff;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
   transition: transform 150ms ease;
 }
 
@@ -191,17 +208,17 @@ body {
 .marker-cluster-small,
 .marker-cluster-medium,
 .marker-cluster-large {
-  background-color: rgba(15, 23, 42, 0.16) !important;
+  background-color: rgba(255, 255, 255, 0.22) !important;
 }
 
 .marker-cluster-small div,
 .marker-cluster-medium div,
 .marker-cluster-large div {
-  background-color: #0f172a !important;
+  background-color: #0a0a0a !important;
   color: #ffffff !important;
   font-weight: 700;
   font-size: 12px;
-  border: 2px solid #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.85);
 }
 
 /* Custom scrollbar for sleek SaaS look */

@@ -1362,14 +1362,42 @@ function createIconicMarker(pt) {
   return L.marker([pt.lat, pt.lon], { icon }).bindPopup(popupHtml);
 }
 
+let activeMapTheme = "dark";
+
+function setMapTheme(theme) {
+  activeMapTheme = theme;
+  ["dark", "clean", "osm"].forEach((t) => {
+    const b = document.getElementById("map-theme-" + t);
+    if (!b) return;
+    b.className =
+      t === theme
+        ? "px-2.5 py-1 rounded-md bg-neutral-950 text-white transition"
+        : "px-2.5 py-1 rounded-md text-neutral-600 hover:text-neutral-950 transition";
+  });
+
+  const mapEl = document.getElementById("partner-map");
+  if (!mapEl) return;
+  mapEl.classList.remove("osm-theme-dark", "osm-theme-clean");
+  if (theme === "dark") {
+    mapEl.classList.add("osm-theme-dark");
+    mapEl.style.background = "#0d0d0d";
+  } else if (theme === "clean") {
+    mapEl.classList.add("osm-theme-clean");
+    mapEl.style.background = "#f5f5f5";
+  } else {
+    mapEl.style.background = "#e5e5e5";
+  }
+}
+
 function ensurePartnerMap() {
   if (typeof L === "undefined") return;
   if (!state.map) {
     state.map = L.map("partner-map", { worldCopyJump: true }).setView([22.0, 25.0], 2);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
-      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+      attribution: "&copy; OpenStreetMap contributors",
     }).addTo(state.map);
+    setMapTheme(activeMapTheme);
     state.mapLayerGroup = typeof L.markerClusterGroup === "function"
       ? L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 48, showCoverageOnHover: false }).addTo(state.map)
       : L.layerGroup().addTo(state.map);

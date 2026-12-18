@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-  <link rel="stylesheet" href="/static/css/app.css?v=9" />
+  <link rel="stylesheet" href="/static/css/app.css?v=11" />
 </head>
 <body class="bg-white text-neutral-950 min-h-screen flex flex-col">
 
@@ -86,7 +86,7 @@
       <!-- 4 Highlighted Verified Schemes / Programs -->
       <section class="space-y-3.5 mb-16">
         <div class="flex items-center justify-between text-xs text-neutral-400 px-0.5">
-          <span>Featured Programmes</span>
+          <span>Programmes</span>
           <button onclick="navigateTo('partners')" class="hover:text-neutral-700 underline">91 NSFDC Lending Partners &rarr;</button>
         </div>
         <div id="landing-featured-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
@@ -781,7 +781,15 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div class="lg:col-span-7 order-1 lg:order-2">
               <div class="sticky top-20 space-y-2.5">
-                <div id="partner-map"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                  <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-neutral-100 border border-neutral-200 text-[11px] font-medium">
+                    <button id="map-theme-dark" type="button" onclick="setMapTheme('dark')" class="px-2.5 py-1 rounded-md bg-neutral-950 text-white transition">Dark Matter</button>
+                    <button id="map-theme-clean" type="button" onclick="setMapTheme('clean')" class="px-2.5 py-1 rounded-md text-neutral-600 hover:text-neutral-950 transition">Clean Minimal</button>
+                    <button id="map-theme-osm" type="button" onclick="setMapTheme('osm')" class="px-2.5 py-1 rounded-md text-neutral-600 hover:text-neutral-950 transition">Classic OSM</button>
+                  </div>
+                  <span class="text-[11px] text-neutral-400">OpenStreetMap</span>
+                </div>
+                <div id="partner-map" class="map-dark-frame"></div>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600 px-1">
                   <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>NSFDC Lending Partners</span>
                   <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>AI &amp; GPU Credits</span>
@@ -989,6 +997,6 @@
     </div>
   </div>
 
-  <script src="/static/js/app.js?v=9"></script>
+  <script src="/static/js/app.js?v=11"></script>
 </body>
 </html>
