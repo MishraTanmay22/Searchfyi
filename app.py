@@ -14,6 +14,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from searchfyi.assistant import answer_question
 from searchfyi.calculator import calculate_repayment
 from searchfyi.db import ensure_user, get_connection, init_db, parse_json_field
+from searchfyi.geo import resolve_opportunity_coords
 from searchfyi.ingest import CACHE_DIR, RAW_DIR, sync_all_data
 from searchfyi.matching import STATUS_ORDER, evaluate_opportunity
 
@@ -776,6 +777,160 @@ def api_partners():
             "states": all_states,
             "partner_types": all_types,
             "partners": partners,
+        }
+    )
+
+
+@app.route("/api/global-partners")
+def api_global_partners():
+    """Return worldwide lending partners + all 1,883+ global credits, GPU, grant & scheme providers for the interactive map."""
+    conn = get_db()
+    q = (request.args.get("q") or "").strip().lower()
+    scope = (request.args.get("scope") or "all").strip().lower()
+    region = (request.args.get("region") or "all").strip()
+    page = max(1, int(request.args.get("page", 1)))
+    per_page = min(30, max(8, int(request.args.get("per_page", 15))))
+
+    unified: list[dict[str, Any]] = []
+    counts: dict[str, int] = {"all": 0, "lending-partner": 0}
+    region_set: set[str] = set()
+
+    # 1. Verified NSFDC Authorized Lending Partners (India)
+    p_rows = conn.execute("SELECT * FROM lending_partners ORDER BY coord_verified DESC, state ASC, name ASC").fetchall()
+    for r in p_rows:
+        schemes = parse_json_field(r["schemes_json"], [])
+        region_lbl = r["state"] or "India"
+        region_set.add(region_lbl)
+        unified.append(
+            {
+                "id": f"lp-{r['id']}",
+                "slug": r["slug"],
+                "kind": "lending_partner",
+                "category_slug": "lending-partner",
+                "badge": r["partner_type"],
+                "name": r["name"],
+                "provider": "NSFDC Authorized Channel Partner",
+                "region": region_lbl,
+                "address": r["address"],
+                "contact_info": r["contact_info"],
+                "tags": schemes,
+                "value_text": " · ".join(schemes[:2]) if schemes else "Authorized SC Lending Partner",
+                "value_usd": None,
+                "value_inr": None,
+                "apply_url": r["website"] or r["source_url"],
+                "latitude": r["latitude"],
+                "longitude": r["longitude"],
+                "coord_verified": bool(r["coord_verified"]),
+                "is_india": True,
+            }
+        )
+        counts["lending-partner"] += 1
+
+    # 2. All Worldwide Opportunities (Cloud, AI/GPU, Grants, Govt, Loans, Discounts, Accelerators)
+    o_rows = conn.execute(
+        "SELECT id, slug, name, provider, category_slug, program_type, value_text, value_usd, value_inr, countries_json, regions_text, india_eligible, apply_url, is_govt, is_marginalized_focus FROM opportunities ORDER BY is_featured DESC, is_marginalized_focus DESC, value_usd DESC NULLS LAST, id ASC"
+    ).fetchall()
+    for idx, r in enumerate(o_rows):
+        cat = r["category_slug"]
+        counts[cat] = counts.get(cat, 0) + 1
+        countries = parse_json_field(r["countries_json"], [])
+        lat, lon, hub_label = resolve_opportunity_coords(countries, r["regions_text"], idx)
+        disp_region = r["regions_text"] or hub_label
+        if r["india_eligible"]:
+            region_set.add("India")
+        if "GLOBAL" in countries or "global" in disp_region.lower():
+            region_set.add("Global")
+        for c in countries:
+            if len(c) > 2 and c not in ("GLOBAL", "Not specified"):
+                region_set.add(c)
+        unified.append(
+            {
+                "id": f"opp-{r['id']}",
+                "slug": r["slug"],
+                "kind": "opportunity",
+                "category_slug": cat,
+                "badge": r["program_type"] or cat.replace("-", " ").title(),
+                "name": r["name"],
+                "provider": r["provider"],
+                "region": disp_region,
+                "address": f"{hub_label} · {disp_region}",
+                "contact_info": r["value_text"] or "",
+                "tags": [cat.replace("-", " ").title()],
+                "value_text": r["value_text"] or "",
+                "value_usd": r["value_usd"],
+                "value_inr": r["value_inr"],
+                "apply_url": r["apply_url"],
+                "latitude": lat,
+                "longitude": lon,
+                "coord_verified": True,
+                "is_india": bool(r["india_eligible"]),
+            }
+        )
+
+    counts["all"] = len(unified)
+
+    # Apply scope, region, and search filters
+    filtered = unified
+    if scope and scope != "all":
+        filtered = [x for x in filtered if x["category_slug"] == scope]
+
+    if region and region != "all":
+        reg_low = region.lower()
+        if reg_low == "india":
+            filtered = [x for x in filtered if x["is_india"] or "india" in (x["region"] or "").lower()]
+        else:
+            filtered = [
+                x for x in filtered
+                if reg_low in (x["region"] or "").lower() or reg_low in (x["address"] or "").lower()
+            ]
+
+    if q:
+        terms = [t for t in q.split() if t]
+        filtered = [
+            x for x in filtered
+            if all(
+                t in f"{x['name']} {x['provider']} {x['badge']} {x['region']} {x['address']} {x['value_text']} {' '.join(x['tags'])}".lower()
+                for t in terms
+            )
+        ]
+
+    total = len(filtered)
+    total_pages = max(1, (total + per_page - 1) // per_page)
+    page = min(page, total_pages)
+    start = (page - 1) * per_page
+    items = filtered[start : start + per_page]
+
+    map_points = [
+        {
+            "id": x["id"],
+            "slug": x["slug"],
+            "kind": x["kind"],
+            "cat": x["category_slug"],
+            "name": x["name"],
+            "provider": x["provider"],
+            "badge": x["badge"],
+            "region": x["region"],
+            "val": x["value_text"],
+            "v_usd": x["value_usd"],
+            "v_inr": x["value_inr"],
+            "url": x["apply_url"],
+            "lat": x["latitude"],
+            "lon": x["longitude"],
+        }
+        for x in filtered
+        if x["coord_verified"] and x["latitude"] is not None and x["longitude"] is not None
+    ]
+
+    return jsonify(
+        {
+            "total": total,
+            "page": page,
+            "per_page": per_page,
+            "total_pages": total_pages,
+            "counts": counts,
+            "regions": sorted(region_set),
+            "items": items,
+            "map_points": map_points,
         }
     )
 

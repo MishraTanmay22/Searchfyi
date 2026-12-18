@@ -148,6 +148,13 @@ def test_lending_partners_locator() -> None:
     assert r2.status_code == 200
     assert any("SIDBI" in p["name"] for p in r2.get_json()["partners"])
 
+    rg = client.get("/api/global-partners?per_page=10")
+    assert rg.status_code == 200
+    dg = rg.get_json()
+    assert dg["counts"]["all"] > 1900
+    assert dg["counts"]["lending-partner"] == 91
+    assert len(dg["map_points"]) > 1900
+
 
 def test_assistant_grounding_and_bookmarks() -> None:
     client = app.test_client()

@@ -130,6 +130,12 @@ const state = {
   map: null,
   mapLayerGroup: null,
   partnersCache: [],
+  partnerFilters: {
+    scope: "all",
+    region: "all",
+    q: "",
+    page: 1,
+  },
 };
 
 const CATEGORY_LABELS = {
@@ -1181,101 +1187,242 @@ function renderCalculatorCharts(summary, schedule) {
   });
 }
 
-// ---------------- Lending Partner Locator (Leaflet + OpenStreetMap) ----------------
+// ---------------- Worldwide Partners & Iconic Map (Leaflet + MarkerCluster) ----------------
+const MAP_STYLE_BY_CAT = {
+  "lending-partner": {
+    color: "#059669",
+    label: "NSFDC Partner",
+    svg: '<path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>',
+  },
+  "ai-credits": {
+    color: "#7c3aed",
+    label: "AI & GPU",
+    svg: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
+  },
+  "cloud-credits": {
+    color: "#0284c7",
+    label: "Cloud",
+    svg: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  },
+  "grants-funding": {
+    color: "#d97706",
+    label: "Grant",
+    svg: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+  },
+  "government-schemes": {
+    color: "#4f46e5",
+    label: "Govt Scheme",
+    svg: '<line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+  },
+  "business-loans": {
+    color: "#2563eb",
+    label: "Business Loan",
+    svg: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+  },
+  "accelerators-incubators": {
+    color: "#e11d48",
+    label: "Accelerator",
+    svg: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>',
+  },
+  "software-discounts": {
+    color: "#475569",
+    label: "SaaS Perk",
+    svg: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+  },
+  "startup-credits": {
+    color: "#0f172a",
+    label: "Startup Credit",
+    svg: '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>',
+  },
+};
+
+function createIconicMarker(pt) {
+  const style = MAP_STYLE_BY_CAT[pt.cat] || MAP_STYLE_BY_CAT["startup-credits"];
+  const icon = L.divIcon({
+    className: "",
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+    popupAnchor: [0, -14],
+    html: `<div class="iconic-pin" style="background:${style.color};"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${style.svg}</svg></div>`,
+  });
+
+  const valStr = pt.v_inr
+    ? formatCompactINR(pt.v_inr)
+    : pt.v_usd
+      ? formatCompactINR(pt.v_usd * USD_TO_INR)
+      : toINRText(pt.val);
+  const detailsBtn =
+    pt.kind === "opportunity"
+      ? `<button onclick="openOppModal('${esc(pt.slug)}')" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:11px;font-weight:600;">Details</button> `
+      : "";
+
+  const popupHtml = `
+    <div style="min-width:210px;max-width:270px;font-size:12px;line-height:1.4;">
+      <div style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;color:#fff;background:${style.color};margin-bottom:5px;">${esc(style.label)}</div>
+      <div style="font-weight:700;color:#0f172a;">${esc(toINRText(pt.name))}</div>
+      <div style="color:#64748b;font-size:11px;margin-top:2px;">${esc(pt.provider)} · ${esc(pt.region)}</div>
+      ${valStr ? `<div style="margin-top:5px;font-weight:600;color:#0f172a;">${esc(valStr)}</div>` : ""}
+      <div style="margin-top:6px;">
+        ${detailsBtn}
+        <a href="${safeUrl(pt.url)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;padding:4px 10px;border-radius:6px;background:#0f172a;color:#fff;text-decoration:none;font-size:11px;font-weight:600;">Open Portal &nearr;</a>
+      </div>
+    </div>
+  `;
+  return L.marker([pt.lat, pt.lon], { icon }).bindPopup(popupHtml);
+}
+
 function ensurePartnerMap() {
   if (typeof L === "undefined") return;
   if (!state.map) {
-    state.map = L.map("partner-map").setView([22.5937, 78.9629], 5);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    state.map = L.map("partner-map", { worldCopyJump: true }).setView([22.0, 25.0], 2);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
       maxZoom: 18,
-      attribution: "&copy; OpenStreetMap contributors",
+      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
     }).addTo(state.map);
-    state.mapLayerGroup = L.layerGroup().addTo(state.map);
+    state.mapLayerGroup = typeof L.markerClusterGroup === "function"
+      ? L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 48, showCoverageOnHover: false }).addTo(state.map)
+      : L.layerGroup().addTo(state.map);
   }
   setTimeout(() => state.map.invalidateSize(), 150);
 }
 
+function zoomLocator(target) {
+  if (!state.map) return;
+  if (target === "india") state.map.setView([22.5937, 78.9629], 5, { animate: true });
+  else state.map.setView([22.0, 20.0], 2, { animate: true });
+}
+
+function renderPartnerScopeTabs(counts) {
+  const container = document.getElementById("partner-scope-tabs");
+  if (!container || !counts) return;
+  const defs = [
+    ["all", "All Worldwide"],
+    ["lending-partner", "NSFDC Lending Partners"],
+    ["ai-credits", "AI & GPU Credits"],
+    ["cloud-credits", "Cloud Credits"],
+    ["grants-funding", "Grants & Funding"],
+    ["government-schemes", "Govt Schemes"],
+    ["business-loans", "Business Loans"],
+    ["startup-credits", "Startup Credits"],
+    ["software-discounts", "SaaS Discounts"],
+    ["accelerators-incubators", "Accelerators"],
+  ];
+  container.innerHTML = defs
+    .map(
+      ([key, lbl]) => `
+      <button onclick="setPartnerScope('${key}')" class="cat-tab ${state.partnerFilters.scope === key ? "active" : ""}">
+        <span>${esc(lbl)}</span>
+        <span class="opacity-70 text-[11px]">(${(counts[key] || 0).toLocaleString()})</span>
+      </button>
+    `
+    )
+    .join("");
+}
+
+function setPartnerScope(scope) {
+  state.partnerFilters.scope = scope;
+  state.partnerFilters.page = 1;
+  loadPartners();
+}
+
+function goPartnerPage(p) {
+  state.partnerFilters.page = Math.max(1, p);
+  loadPartners();
+}
+
 async function loadPartners() {
   ensurePartnerMap();
-  const q = document.getElementById("partner-search")?.value.trim() || "";
-  const st = document.getElementById("partner-state")?.value || "all";
-  const pt = document.getElementById("partner-type")?.value || "all";
+  const pf = state.partnerFilters;
+  const params = new URLSearchParams({
+    q: pf.q,
+    scope: pf.scope,
+    region: pf.region,
+    page: String(pf.page),
+    per_page: "12",
+  });
 
-  const params = new URLSearchParams({ q, state: st, partner_type: pt });
   try {
-    const data = await apiFetch("/api/partners?" + params.toString());
-    state.partnersCache = data.partners || [];
+    const data = await apiFetch("/api/global-partners?" + params.toString());
+    renderPartnerScopeTabs(data.counts);
 
-    // Populate filter dropdowns once
-    const stSel = document.getElementById("partner-state");
-    if (stSel.options.length <= 1 && data.states) {
-      data.states.forEach((s) => {
+    const regSel = document.getElementById("partner-region");
+    if (regSel && regSel.options.length <= 1 && data.regions) {
+      data.regions.forEach((r) => {
         const opt = document.createElement("option");
-        opt.value = s;
-        opt.textContent = s;
-        stSel.appendChild(opt);
-      });
-    }
-    const ptSel = document.getElementById("partner-type");
-    if (ptSel.options.length <= 1 && data.partner_types) {
-      data.partner_types.forEach((t) => {
-        const opt = document.createElement("option");
-        opt.value = t;
-        opt.textContent = t;
-        ptSel.appendChild(opt);
+        opt.value = r;
+        opt.textContent = r;
+        regSel.appendChild(opt);
       });
     }
 
-    document.getElementById("partner-total-label").textContent = `${data.total} verified NSFDC channel partners`;
+    document.getElementById("partner-total-label").textContent = `${data.total.toLocaleString()} worldwide partners & opportunities mapped`;
 
     const listEl = document.getElementById("partner-list");
-    if (!data.partners.length) {
-      listEl.innerHTML = `<div class="card-base p-8 text-center text-sm text-slate-500">No lending partners matched your filter.</div>`;
+    if (!data.items.length) {
+      listEl.innerHTML = `<div class="card-base p-8 text-center text-sm text-slate-500">No partners or opportunities matched your filter.</div>`;
     } else {
-      listEl.innerHTML = data.partners
-        .map(
-          (p) => `
-          <div class="card-base p-4 space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <span class="badge badge-indigo mb-1">${esc(p.partner_type)}</span>
-                <h3 class="font-semibold text-sm text-slate-900">${esc(p.name)}</h3>
+      listEl.innerHTML = data.items
+        .map((it) => {
+          const st = MAP_STYLE_BY_CAT[it.category_slug] || MAP_STYLE_BY_CAT["startup-credits"];
+          const valLine = it.value_inr
+            ? formatCompactINR(it.value_inr)
+            : it.value_usd
+              ? formatCompactINR(it.value_usd * USD_TO_INR)
+              : toINRText(it.value_text);
+          return `
+            <div class="card-base p-4 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="badge text-white mb-1" style="background:${st.color};">${esc(it.badge)}</span>
+                  <h3 class="font-semibold text-sm text-slate-900 leading-snug">${esc(toINRText(it.name))}</h3>
+                  <div class="text-[11px] text-slate-500">${esc(it.provider)}</div>
+                </div>
+                <span class="badge badge-slate shrink-0">${esc(it.region)}</span>
               </div>
-              <span class="badge badge-slate">${esc(p.state)}</span>
+              ${valLine ? `<div class="text-xs font-semibold text-slate-800">${esc(valLine)}</div>` : ""}
+              <p class="text-xs text-slate-600 line-clamp-2">${esc(it.address)}</p>
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-3">
+                  ${
+                    it.kind === "opportunity"
+                      ? `<button onclick="openOppModal('${esc(it.slug)}')" class="text-slate-700 hover:text-slate-900 font-medium underline">Details</button>`
+                      : ""
+                  }
+                  <a href="${safeUrl(it.apply_url)}" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-medium">Portal &nearr;</a>
+                </div>
+                ${
+                  it.coord_verified
+                    ? `<button onclick="focusPartnerOnMap(${it.latitude}, ${it.longitude}, '${esc(it.name)}')" class="text-slate-700 hover:text-slate-900 font-medium underline">Show on Map</button>`
+                    : `<span class="text-[11px] text-slate-400">Pan-India network</span>`
+                }
+              </div>
             </div>
-            <p class="text-xs text-slate-600">${esc(p.address)}</p>
-            <div class="text-[11px] text-slate-500">${esc(p.contact_info)}</div>
-            <div class="flex flex-wrap gap-1 pt-1">
-              ${(p.schemes || []).map((s) => `<span class="badge badge-emerald">${esc(s)}</span>`).join("")}
-            </div>
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-              <a href="${safeUrl(p.website || p.source_url)}" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-medium">Official Portal / Source &nearr;</a>
-              ${
-                p.coord_verified
-                  ? `<button onclick="focusPartnerOnMap(${p.latitude}, ${p.longitude}, '${esc(p.name)}')" class="text-slate-700 hover:text-slate-900 font-medium underline">Show on Map</button>`
-                  : `<span class="text-[11px] text-slate-400">Pan-India network</span>`
-              }
-            </div>
-          </div>
-        `
-        )
+          `;
+        })
         .join("");
+    }
+
+    const pagEl = document.getElementById("partner-pagination");
+    if (pagEl) {
+      pagEl.innerHTML = `
+        <span>Page ${data.page} of ${data.total_pages} (${data.total.toLocaleString()} total)</span>
+        <div class="flex gap-2">
+          <button ${data.page <= 1 ? "disabled" : ""} onclick="goPartnerPage(${data.page - 1})" class="px-2.5 py-1 rounded border border-slate-200 disabled:opacity-40 hover:bg-slate-50">Prev</button>
+          <button ${data.page >= data.total_pages ? "disabled" : ""} onclick="goPartnerPage(${data.page + 1})" class="px-2.5 py-1 rounded border border-slate-200 disabled:opacity-40 hover:bg-slate-50">Next</button>
+        </div>
+      `;
     }
 
     if (state.mapLayerGroup) {
       state.mapLayerGroup.clearLayers();
-      const bounds = [];
-      data.partners.forEach((p) => {
-        if (p.coord_verified && p.latitude != null && p.longitude != null) {
-          const marker = L.marker([p.latitude, p.longitude]).bindPopup(
-            `<div class="text-xs"><strong>${esc(p.name)}</strong><br/><em>${esc(p.partner_type)}</em><br/>${esc(p.address)}<br/><a href="${safeUrl(p.website)}" target="_blank" rel="noopener">Open Portal</a></div>`
-          );
-          marker.addTo(state.mapLayerGroup);
-          bounds.push([p.latitude, p.longitude]);
-        }
-      });
-      if (bounds.length > 0 && (st !== "all" || q)) {
-        state.map.fitBounds(bounds, { maxZoom: 10, padding: [30, 30] });
+      const markers = (data.map_points || []).map(createIconicMarker);
+      if (typeof state.mapLayerGroup.addLayers === "function") {
+        state.mapLayerGroup.addLayers(markers);
+      } else {
+        markers.forEach((m) => m.addTo(state.mapLayerGroup));
+      }
+      if (pf.scope === "lending-partner" || pf.region === "India") {
+        zoomLocator("india");
       }
     }
   } catch (err) {
@@ -1285,7 +1432,7 @@ async function loadPartners() {
 
 function focusPartnerOnMap(lat, lon, name) {
   if (!state.map) return;
-  state.map.setView([lat, lon], 11, { animate: true });
+  state.map.setView([lat, lon], 7, { animate: true });
 }
 
 // ---------------- AI Opportunity Assistant ----------------
@@ -1739,12 +1886,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Partner filters
   let pTimer = null;
-  document.getElementById("partner-search")?.addEventListener("input", () => {
+  document.getElementById("partner-search")?.addEventListener("input", (e) => {
     clearTimeout(pTimer);
-    pTimer = setTimeout(loadPartners, 240);
+    pTimer = setTimeout(() => {
+      state.partnerFilters.q = e.target.value.trim();
+      state.partnerFilters.page = 1;
+      loadPartners();
+    }, 240);
   });
-  document.getElementById("partner-state")?.addEventListener("change", loadPartners);
-  document.getElementById("partner-type")?.addEventListener("change", loadPartners);
+  document.getElementById("partner-region")?.addEventListener("change", (e) => {
+    state.partnerFilters.region = e.target.value;
+    state.partnerFilters.page = 1;
+    loadPartners();
+  });
 
   // Assistant form
   document.getElementById("assistant-form")?.addEventListener("submit", (e) => {

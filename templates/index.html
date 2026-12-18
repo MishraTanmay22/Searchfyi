@@ -12,8 +12,11 @@
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <link rel="stylesheet" href="/static/css/app.css?v=6" />
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css?v=7" />
 </head>
 <body class="bg-white text-slate-900 min-h-screen flex flex-col">
 
@@ -737,45 +740,58 @@
           </div>
         </section>
 
-        <!-- ================= VIEW: AUTHORIZED LENDING PARTNER LOCATOR ================= -->
-        <section id="view-partners" class="view-section hidden space-y-6">
+        <!-- ================= VIEW: WORLDWIDE LENDING PARTNERS & GLOBAL MAP ================= -->
+        <section id="view-partners" class="view-section hidden space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
             <div>
-              <h1 class="text-2xl font-bold text-slate-900">Authorized Lending Partner Locator</h1>
-              <p class="text-sm text-slate-600 mt-1">Verified NSFDC State Channelizing Agencies (SCAs), Public Sector Banks, RRBs, NBFC-MFIs, and Financial Institutions.</p>
+              <h1 class="text-2xl font-bold text-slate-900">Worldwide Partners &amp; Opportunity Map</h1>
+              <p class="text-sm text-slate-600 mt-1">Explore 91 verified NSFDC Indian lending partners plus 1,880+ global AI/GPU credits, cloud perks, grants, schemes &amp; accelerators.</p>
             </div>
-            <div id="partner-total-label" class="text-sm font-medium text-slate-600">Loading partners...</div>
+            <div id="partner-total-label" class="text-sm font-medium text-slate-600">Loading global locator...</div>
           </div>
 
-          <!-- Search & State/Type Filters -->
+          <!-- Scope Filter Pills -->
+          <div id="partner-scope-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+          <!-- Search & Region/Zoom Filters -->
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div class="sm:col-span-5 relative">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input id="partner-search" type="text" placeholder="Search by institution name, city, PIN code..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg" />
-            </div>
-            <div class="sm:col-span-3">
-              <select id="partner-state" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
-                <option value="all">All States &amp; UTs</option>
-              </select>
+              <input id="partner-search" type="text" placeholder="Search NSFDC bank, NVIDIA, AWS, AI, GPU, grant, city..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg" />
             </div>
             <div class="sm:col-span-4">
-              <select id="partner-type" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
-                <option value="all">All Partner Categories</option>
+              <select id="partner-region" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+                <option value="all">All Countries &amp; Indian States</option>
               </select>
+            </div>
+            <div class="sm:col-span-3 flex gap-2">
+              <button type="button" onclick="zoomLocator('world')" class="flex-1 py-2 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100">World View</button>
+              <button type="button" onclick="zoomLocator('india')" class="flex-1 py-2 px-3 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800">Focus India</button>
             </div>
           </div>
 
           <!-- Map + Directory Split -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-6 order-1 lg:order-2">
-              <div class="sticky top-20 space-y-2">
+            <div class="lg:col-span-7 order-1 lg:order-2">
+              <div class="sticky top-20 space-y-2.5">
                 <div id="partner-map"></div>
-                <p class="text-[11px] text-slate-500">
-                  Map powered by Leaflet &amp; OpenStreetMap. Markers reflect verified head/regional office cities from official NSFDC circulars; pan-India networks without a single HQ address appear in the directory list only.
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600 px-1">
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>NSFDC Lending Partners</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>AI &amp; GPU Credits</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>Cloud Credits</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>Grants &amp; Funding</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>Govt Schemes</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>Accelerators</span>
+                </div>
+                <p class="text-[11px] text-slate-400 px-1">
+                  Clustered iconic pins map Indian NSFDC offices by verified city/state and global startup credits, GPU perks, and grants across their eligible regional/worldwide hubs.
                 </p>
               </div>
             </div>
-            <div id="partner-list" class="lg:col-span-6 order-2 lg:order-1 space-y-3"></div>
+            <div class="lg:col-span-5 order-2 lg:order-1 space-y-3">
+              <div id="partner-list" class="space-y-3"></div>
+              <div id="partner-pagination" class="flex items-center justify-between pt-3 border-t border-slate-200 text-xs text-slate-500"></div>
+            </div>
           </div>
         </section>
 
@@ -966,6 +982,6 @@
     </div>
   </div>
 
-  <script src="/static/js/app.js?v=7"></script>
+  <script src="/static/js/app.js?v=8"></script>
 </body>
 </html>

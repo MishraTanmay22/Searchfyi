@@ -163,11 +163,44 @@ body {
 }
 
 #partner-map {
-  height: 440px;
+  height: 540px;
   width: 100%;
   border-radius: 0.75rem;
   border: 1px solid var(--border);
   z-index: 1;
+}
+
+.iconic-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.25);
+  transition: transform 150ms ease;
+}
+
+.iconic-pin:hover {
+  transform: scale(1.15);
+}
+
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+  background-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  font-size: 12px;
+  border: 2px solid #ffffff;
 }
 
 /* Custom scrollbar for sleek SaaS look */
