@@ -16,9 +16,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-  <link rel="stylesheet" href="/static/css/app.css?v=7" />
+  <link rel="stylesheet" href="/static/css/app.css?v=9" />
 </head>
-<body class="bg-white text-slate-900 min-h-screen flex flex-col">
+<body class="bg-white text-neutral-950 min-h-screen flex flex-col">
 
   <!-- ==================== SIMPLE SEARCH-FIRST HOMEPAGE ==================== -->
   <div id="landing-home" class="min-h-screen flex flex-col justify-between bg-white">
@@ -53,34 +53,41 @@
     </header>
 
     <!-- Centered Spacious Hero -->
-    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-20">
-      <section class="max-w-2xl mx-auto text-center pt-6 pb-14 space-y-5">
-        <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-[1.12]">
-          <span id="landing-total-hero">1,883</span> startup credits, grants &amp; govt schemes
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-20">
+      <section class="max-w-3xl mx-auto text-center pt-8 pb-16 space-y-6">
+        <h1 class="text-4xl sm:text-[54px] font-bold tracking-[-0.035em] text-neutral-950 leading-[1.08]">
+          <span id="landing-total-hero">1,883</span> startup credits &amp; schemes<br />
+          <span class="inline-flex items-center justify-center gap-3 mt-1.5 flex-wrap">
+            <span>from</span>
+            <span id="hero-rotator" class="inline-flex items-center gap-2.5 transition-all duration-300">
+              <span id="hero-brand-icon" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-neutral-200 bg-white shadow-sm inline-flex items-center justify-center overflow-hidden shrink-0"></span>
+              <span id="hero-brand-name" class="text-neutral-600 font-semibold">Google Cloud</span>
+            </span>
+          </span>
         </h1>
-        <p class="text-base sm:text-lg text-slate-500 leading-relaxed">
-          Discover Indian government entrepreneurship programmes, NSFDC SC/ST concessional loans, startup grants, and AI &amp; cloud credits — all verified in one place.
+        <p class="text-base sm:text-[17px] text-neutral-500 max-w-2xl mx-auto leading-relaxed">
+          Indian government schemes, NSFDC SC/ST concessional loans, startup grants, and AI &amp; cloud credits — verified and matched to your profile.
         </p>
 
-        <div class="pt-3 flex flex-wrap items-center justify-center gap-3">
-          <button onclick="handleEligibilityClick()" class="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition inline-flex items-center gap-2">
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <button onclick="handleEligibilityClick()" class="px-5 py-2.5 rounded-xl bg-neutral-950 text-white text-sm font-medium hover:bg-neutral-800 transition inline-flex items-center gap-2 shadow-sm">
             <i data-lucide="user-check" class="w-4 h-4"></i>
             <span>Check My Eligibility</span>
           </button>
-          <button onclick="document.getElementById('landing-directory').scrollIntoView({behavior: 'smooth'})" class="px-5 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-sm font-medium hover:bg-slate-50 transition">
+          <button onclick="document.getElementById('landing-directory').scrollIntoView({behavior: 'smooth'})" class="px-5 py-2.5 rounded-xl bg-white border border-neutral-200 text-neutral-800 text-sm font-medium hover:bg-neutral-50 transition">
             See all <span id="landing-btn-count">1,883</span> programs
           </button>
         </div>
-        <p class="text-xs text-slate-400">
-          Built for aspiring unregistered founders, DPIIT startups, MSMEs &amp; SC/ST entrepreneurs.
+        <p class="text-xs text-neutral-400">
+          Built for unregistered founders, DPIIT startups, MSMEs &amp; SC/ST entrepreneurs.
         </p>
       </section>
 
       <!-- 4 Highlighted Verified Schemes / Programs -->
-      <section class="space-y-3 mb-16">
-        <div class="flex items-center justify-between text-xs text-slate-400 px-0.5">
-          <span>Featured Verified Programmes</span>
-          <button onclick="navigateTo('partners')" class="hover:text-slate-700 underline">91 NSFDC Lending Partners &rarr;</button>
+      <section class="space-y-3.5 mb-16">
+        <div class="flex items-center justify-between text-xs text-neutral-400 px-0.5">
+          <span>Featured Programmes</span>
+          <button onclick="navigateTo('partners')" class="hover:text-neutral-700 underline">91 NSFDC Lending Partners &rarr;</button>
         </div>
         <div id="landing-featured-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
       </section>
@@ -257,7 +264,7 @@
             <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
             <span>Saved (<span id="topbar-saved-count">0</span>)</span>
           </button>
-          <button onclick="navigateTo('assistant')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700">
+          <button onclick="navigateTo('assistant')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-950 text-white font-medium hover:bg-neutral-800">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
             <span>Ask Assistant</span>
           </button>
@@ -982,6 +989,6 @@
     </div>
   </div>
 
-  <script src="/static/js/app.js?v=8"></script>
+  <script src="/static/js/app.js?v=9"></script>
 </body>
 </html>

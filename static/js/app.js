@@ -149,6 +149,85 @@ const CATEGORY_LABELS = {
   "accelerators-incubators": "Accelerators and incubators",
 };
 
+function getProviderDomain(provider, applyUrl) {
+  const p = (provider || "").toLowerCase();
+  if (p.includes("nsfdc")) return "nsfdc.nic.in";
+  if (p.includes("dpiit") || p.includes("startup india")) return "startupindia.gov.in";
+  if (p.includes("google")) return "cloud.google.com";
+  if (p.includes("amazon") || p.includes("aws")) return "aws.amazon.com";
+  if (p.includes("microsoft") || p.includes("azure")) return "azure.microsoft.com";
+  if (p.includes("nvidia")) return "nvidia.com";
+  if (p.includes("anthropic")) return "anthropic.com";
+  if (p.includes("openai")) return "openai.com";
+  if (p.includes("datadog")) return "datadoghq.com";
+  if (p.includes("cloudflare")) return "cloudflare.com";
+  if (p.includes("sidbi")) return "sidbi.in";
+  if (p.includes("cgtmse")) return "cgtmse.in";
+  try {
+    if (applyUrl) {
+      const u = new URL(applyUrl);
+      if (u.hostname) return u.hostname.replace(/^www\./, "");
+    }
+  } catch {}
+  return "";
+}
+
+function providerLogoHtml(provider, applyUrl, sizeCls = "w-8 h-8 rounded-lg") {
+  const domain = getProviderDomain(provider, applyUrl);
+  const initial = (provider || "S").trim().charAt(0).toUpperCase();
+  if (!domain) {
+    return `<span class="${sizeCls} border border-neutral-200 bg-neutral-50 text-neutral-800 font-bold text-xs flex items-center justify-center shrink-0">${esc(initial)}</span>`;
+  }
+  const src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+  return `
+    <span class="${sizeCls} border border-neutral-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
+      <img src="${src}" alt="" class="w-5 h-5 object-contain" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+      <span style="display:none" class="w-full h-full items-center justify-center bg-neutral-50 text-neutral-800 font-bold text-xs">${esc(initial)}</span>
+    </span>
+  `;
+}
+
+const HERO_BRANDS = [
+  { name: "Google Cloud", domain: "cloud.google.com" },
+  { name: "NSFDC", domain: "nsfdc.nic.in" },
+  { name: "Startup India", domain: "startupindia.gov.in" },
+  { name: "AWS Activate", domain: "aws.amazon.com" },
+  { name: "Anthropic", domain: "anthropic.com" },
+  { name: "NVIDIA", domain: "nvidia.com" },
+  { name: "Microsoft Azure", domain: "azure.microsoft.com" },
+  { name: "Datadog", domain: "datadoghq.com" },
+];
+
+let heroRotatorStarted = false;
+function startHeroRotator() {
+  const iconEl = document.getElementById("hero-brand-icon");
+  const nameEl = document.getElementById("hero-brand-name");
+  const wrapEl = document.getElementById("hero-rotator");
+  if (!iconEl || !nameEl || !wrapEl) return;
+
+  let idx = 0;
+  const renderBrand = (b) => {
+    const src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(b.domain)}&sz=64`;
+    iconEl.innerHTML = `<img src="${src}" alt="${esc(b.name)}" class="w-6 h-6 object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><span style="display:none" class="text-sm font-bold text-neutral-800">${esc(b.name.charAt(0))}</span>`;
+    nameEl.textContent = b.name;
+  };
+  renderBrand(HERO_BRANDS[0]);
+
+  if (heroRotatorStarted) return;
+  heroRotatorStarted = true;
+  setInterval(() => {
+    if (state.activeView !== "home") return;
+    wrapEl.style.opacity = "0";
+    wrapEl.style.transform = "translateY(4px)";
+    setTimeout(() => {
+      idx = (idx + 1) % HERO_BRANDS.length;
+      renderBrand(HERO_BRANDS[idx]);
+      wrapEl.style.opacity = "1";
+      wrapEl.style.transform = "translateY(0)";
+    }, 220);
+  }, 2600);
+}
+
 function matchBadgeHtml(match) {
   if (!match) return "";
   const map = {
@@ -194,37 +273,40 @@ function renderOpportunityCard(opp) {
           </button>
         </div>
 
-        <div>
-          <h3 class="font-semibold text-base text-slate-900 leading-snug">${esc(toINRText(opp.name))}</h3>
-          <div class="text-xs text-slate-500 mt-0.5">${esc(opp.provider)}</div>
+        <div class="flex items-start gap-3">
+          ${providerLogoHtml(opp.provider, opp.apply_url, "w-9 h-9 rounded-xl mt-0.5")}
+          <div class="min-w-0">
+            <h3 class="font-semibold text-base text-neutral-950 leading-snug">${esc(toINRText(opp.name))}</h3>
+            <div class="text-xs text-neutral-500 mt-0.5 truncate">${esc(opp.provider)}</div>
+          </div>
         </div>
 
         ${
           opp.value_text
-            ? `<div class="text-sm font-semibold text-slate-900 border-l-2 border-slate-900 pl-3 py-0.5">${esc(toINRText(opp.value_text))}</div>`
+            ? `<div class="text-sm font-semibold text-neutral-950 border-l-2 border-neutral-950 pl-3 py-0.5">${esc(toINRText(opp.value_text))}</div>`
             : ""
         }
 
-        <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${esc(toINRText(opp.short_description || opp.full_description))}</p>
+        <p class="text-xs text-neutral-600 leading-relaxed line-clamp-2">${esc(toINRText(opp.short_description || opp.full_description))}</p>
 
         ${matchLine}
       </div>
 
-      <div class="pt-3 border-t border-slate-100 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+      <div class="pt-3 border-t border-neutral-100 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500">
           <span>${esc(opp.regions_text || "Global")}</span>
           <span>${esc(opp.deadline_status || "Rolling")}${opp.last_verified ? ` · ${esc(opp.last_verified)}` : ""}</span>
         </div>
 
-        <div class="text-[11px] text-slate-400 truncate">
+        <div class="text-[11px] text-neutral-400 truncate">
           Source: ${attrs || esc(opp.primary_source)}
         </div>
 
         <div class="flex items-center gap-2.5">
-          <button onclick="openOppModal('${esc(opp.slug)}')" class="flex-1 py-2 px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          <button onclick="openOppModal('${esc(opp.slug)}')" class="flex-1 py-2 px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50">
             Details &amp; Rules
           </button>
-          <a href="${safeUrl(opp.apply_url)}" target="_blank" rel="noopener" class="flex-1 py-2 px-3 rounded-lg bg-slate-900 text-white text-xs font-medium text-center hover:bg-slate-800">
+          <a href="${safeUrl(opp.apply_url)}" target="_blank" rel="noopener" class="flex-1 py-2 px-3 rounded-lg bg-neutral-950 text-white text-xs font-medium text-center hover:bg-neutral-800">
             Apply &nearr;
           </a>
         </div>
@@ -344,7 +426,17 @@ function saveRecentSearch(q) {
 }
 
 // ---------------- Clean Search-First Homepage ----------------
+function compactFeaturedTitle(o) {
+  const m = o.name.match(/\(([A-Z0-9-]{2,10})\)/);
+  if (m) return m[1];
+  if (o.name.length <= 20) return o.name;
+  const prov = (o.provider || "").split("(")[0].split(",")[0].trim();
+  if (prov && prov.length <= 20) return prov;
+  return o.name.slice(0, 18).trim();
+}
+
 async function loadLandingHome() {
+  startHeroRotator();
   try {
     const data = await apiFetch("/api/overview");
     state.categories = data.categories || [];
@@ -364,20 +456,20 @@ async function loadLandingHome() {
     if (featEl) {
       featEl.innerHTML = featList
         .map((o) => {
-          const initial = (o.provider || o.name || "S").trim().charAt(0).toUpperCase();
+          const shortTitle = compactFeaturedTitle(o);
           return `
-            <div class="border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4 bg-white hover:border-slate-300 transition">
-              <div class="space-y-2.5">
+            <div class="border border-neutral-200 rounded-2xl p-5 flex flex-col justify-between gap-4 bg-white hover:border-neutral-300 hover:shadow-sm transition">
+              <div class="space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-7 h-7 rounded-md bg-slate-100 text-slate-800 text-xs font-bold flex items-center justify-center shrink-0">${esc(initial)}</span>
-                    <span class="font-semibold text-sm text-slate-900 truncate">${esc(toINRText(o.name))}</span>
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${providerLogoHtml(o.provider, o.apply_url, "w-7 h-7 rounded-lg")}
+                    <span class="font-semibold text-sm text-neutral-950 truncate" title="${esc(o.name)}">${esc(shortTitle)}</span>
                   </div>
-                  <span class="badge ${o.is_marginalized_focus ? "badge-emerald" : "badge-slate"} shrink-0">${esc(shortValueLabel(o))}</span>
+                  <span class="badge badge-emerald shrink-0">${esc(shortValueLabel(o))}</span>
                 </div>
-                <p class="text-xs text-slate-500 leading-relaxed line-clamp-2">${esc(toINRText(o.short_description))}</p>
+                <p class="text-[13px] text-neutral-600 leading-relaxed line-clamp-2">${esc(toINRText(o.short_description))}</p>
               </div>
-              <button onclick="openOppModal('${esc(o.slug)}')" class="w-full py-2 px-3 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition">
+              <button onclick="openOppModal('${esc(o.slug)}')" class="w-full py-2.5 px-3 rounded-xl bg-neutral-950 text-white text-xs font-semibold hover:bg-neutral-800 transition">
                 View scheme &rarr;
               </button>
             </div>
@@ -479,23 +571,22 @@ async function loadLandingTable() {
     } else {
       tbody.innerHTML = data.items
         .map((o) => {
-          const initial = (o.provider || o.name || "S").trim().charAt(0).toUpperCase();
           return `
-            <tr onclick="openOppModal('${esc(o.slug)}')" class="hover:bg-slate-50/90 cursor-pointer transition">
+            <tr onclick="openOppModal('${esc(o.slug)}')" class="hover:bg-neutral-50 cursor-pointer transition">
               <td class="py-4 pr-4 align-top">
                 <div class="flex items-start gap-3">
-                  <span class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${esc(initial)}</span>
+                  ${providerLogoHtml(o.provider, o.apply_url, "w-8 h-8 rounded-lg mt-0.5")}
                   <div class="min-w-0">
-                    <div class="font-semibold text-slate-900 leading-snug">${esc(o.provider)}</div>
-                    <div class="text-xs text-slate-500 mt-0.5 line-clamp-1">${esc(toINRText(o.name))}</div>
+                    <div class="font-semibold text-neutral-950 leading-snug">${esc(o.provider)}</div>
+                    <div class="text-xs text-neutral-500 mt-0.5 line-clamp-1">${esc(toINRText(o.name))}</div>
                   </div>
                 </div>
               </td>
               <td class="py-4 px-4 align-top">
-                <div class="text-sm text-slate-700 leading-snug line-clamp-2">${esc(toINRText(o.value_text || o.short_description))}</div>
+                <div class="text-sm text-neutral-700 leading-snug line-clamp-2">${esc(toINRText(o.value_text || o.short_description))}</div>
               </td>
               <td class="py-4 px-4 align-top whitespace-nowrap">${accessLabelHtml(o)}</td>
-              <td class="py-4 pl-4 align-top text-right font-semibold text-slate-900 whitespace-nowrap">${esc(shortValueLabel(o))}</td>
+              <td class="py-4 pl-4 align-top text-right font-semibold text-neutral-950 whitespace-nowrap">${esc(shortValueLabel(o))}</td>
             </tr>
           `;
         })
