@@ -21,6 +21,40 @@
   display: none !important;
 }
 
+@keyframes search-scan {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  30% { transform: translate(-1px, -1px) rotate(-8deg) scale(1.06); }
+  60% { transform: translate(1px, 0.5px) rotate(6deg) scale(1.04); }
+}
+
+@keyframes search-dot-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.searchfyi-logo-badge {
+  position: relative;
+  overflow: hidden;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.searchfyi-logo-svg {
+  animation: search-scan 3.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.searchfyi-logo-svg .search-pulse {
+  color: #60a5fa;
+  transform-origin: 11px 11px;
+  animation: search-dot-pulse 2.2s ease-in-out infinite;
+}
+
+a:hover .searchfyi-logo-badge,
+button:hover .searchfyi-logo-badge {
+  transform: scale(1.06);
+  background-color: #1e293b;
+}
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--bg);
