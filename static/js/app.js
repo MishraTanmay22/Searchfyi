@@ -346,6 +346,8 @@ async function loadLandingHome() {
 
     const totalEl = document.getElementById("landing-total-hero");
     if (totalEl) totalEl.textContent = (st.total_opportunities || 0).toLocaleString();
+    const btnCountEl = document.getElementById("landing-btn-count");
+    if (btnCountEl) btnCountEl.textContent = (st.total_opportunities || 0).toLocaleString();
 
     const featList = [
       ...(data.featured_govt || []).slice(0, 2),

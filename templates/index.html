@@ -13,7 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <link rel="stylesheet" href="/static/css/app.css?v=4" />
+  <link rel="stylesheet" href="/static/css/app.css?v=5" />
 </head>
 <body class="bg-white text-slate-900 min-h-screen flex flex-col">
 
@@ -65,8 +65,8 @@
             <i data-lucide="user-check" class="w-4 h-4"></i>
             <span>Check My Eligibility</span>
           </button>
-          <button onclick="navigateTo('directory')" class="px-5 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-sm font-medium hover:bg-slate-50 transition">
-            Open Full Portal &rarr;
+          <button onclick="document.getElementById('landing-directory').scrollIntoView({behavior: 'smooth'})" class="px-5 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-sm font-medium hover:bg-slate-50 transition">
+            See all <span id="landing-btn-count">1,883</span> programs
           </button>
         </div>
         <p class="text-xs text-slate-400">
@@ -84,7 +84,7 @@
       </section>
 
       <!-- Clean Search + Toggle Pills + Category Tabs + Scannable Directory Table -->
-      <section class="space-y-5">
+      <section id="landing-directory" class="space-y-5 scroll-mt-6">
         <div class="flex flex-wrap items-center gap-3">
           <div class="relative flex-1 min-w-[240px] max-w-md">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -109,12 +109,9 @@
         <!-- Category Pills -->
         <div id="landing-category-pills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
 
-        <!-- Count & Open Portal link -->
+        <!-- Count -->
         <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
           <span id="landing-table-meta">Loading verified opportunities...</span>
-          <button onclick="openSearchInPortal()" class="font-medium text-slate-700 hover:text-slate-900 underline">
-            Open these results in Portal &rarr;
-          </button>
         </div>
 
         <!-- Spacious 4-Column Directory Table -->
@@ -134,9 +131,6 @@
 
         <div class="pt-3 flex items-center justify-between">
           <div id="landing-pagination" class="flex items-center gap-2 text-xs text-slate-500"></div>
-          <button onclick="openSearchInPortal()" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-            Open Full Portal Workspace &rarr;
-          </button>
         </div>
       </section>
     </main>
@@ -995,6 +989,6 @@
     </div>
   </div>
 
-  <script src="/static/js/app.js?v=4"></script>
+  <script src="/static/js/app.js?v=5"></script>
 </body>
 </html>

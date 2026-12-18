@@ -17,7 +17,10 @@
   box-sizing: border-box;
 }
 
-.hidden {
+#landing-home.hidden,
+#portal-shell.hidden,
+#auth-modal.hidden,
+#opp-modal.hidden {
   display: none !important;
 }
 
