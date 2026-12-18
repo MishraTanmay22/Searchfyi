@@ -1,0 +1,26 @@
+# Secrets & Environment (never commit or push)
+.env
+.env.*
+.secrets
+.secrets.*
+*.secret
+*.key
+*.pem
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Runtime SQLite database (auto-initialized from data/cache & data/raw)
+data/searchfyi.db
+data/searchfyi.db-wal
+data/searchfyi.db-shm
+
+# IDE & OS artifacts
+.DS_Store
+.vscode/
+.idea/

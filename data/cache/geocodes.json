@@ -1,0 +1,214 @@
+{
+  "Amaravati, Andhra Pradesh, India": {
+    "lat": 16.5109564,
+    "lon": 80.5153928
+  },
+  "Vijayawada, Andhra Pradesh, India": {
+    "lat": 16.5191525,
+    "lon": 80.6238204
+  },
+  "Guwahati, Assam, India": {
+    "lat": 26.1805978,
+    "lon": 91.753943
+  },
+  "Patna, Bihar, India": {
+    "lat": 25.6093239,
+    "lon": 85.1235252
+  },
+  "Chandigarh, India": {
+    "lat": 30.7334421,
+    "lon": 76.7797143
+  },
+  "Raipur, Chhattisgarh, India": {
+    "lat": 21.2380912,
+    "lon": 81.6336993
+  },
+  "Silvassa, Silvassa, Dadra and Nagar Haveli, India": {
+    "lat": 20.233792,
+    "lon": 73.0495173
+  },
+  "Delhi, India": {
+    "lat": 28.6664535,
+    "lon": 77.2169781
+  },
+  "Gandhinagar, Gujarat, India": {
+    "lat": 23.2232877,
+    "lon": 72.6492267
+  },
+  "Panaji, Goa, India": {
+    "lat": 15.4989946,
+    "lon": 73.8282141
+  },
+  "Chandigarh, Haryana, India": {
+    "lat": 30.4054853,
+    "lon": 76.7862023
+  },
+  "Solan, Himachal Pradesh, India": {
+    "lat": 30.9077569,
+    "lon": 77.1023645
+  },
+  "Ranchi, Jharkhand, India": {
+    "lat": 23.3700501,
+    "lon": 85.3250387
+  },
+  "Jammu, Jammu & Kashmir, India": {
+    "lat": 32.7185614,
+    "lon": 74.8580917
+  },
+  "Bengaluru, Karnataka, India": {
+    "lat": 12.9767936,
+    "lon": 77.590082
+  },
+  "Kerala, India": {
+    "lat": 10.3528744,
+    "lon": 76.5120396
+  },
+  "Thiruvananthapuram, Kerala, India": {
+    "lat": 8.4882267,
+    "lon": 76.947551
+  },
+  "Bhopal, Madhya Pradesh, India": {
+    "lat": 23.2584857,
+    "lon": 77.401989
+  },
+  "Mumbai, Maharashtra, India": {
+    "lat": 19.054999,
+    "lon": 72.8692035
+  },
+  "Imphal, Manipur, India": {
+    "lat": 24.7991162,
+    "lon": 93.9364419
+  },
+  "Shillong, Meghalaya, India": {
+    "lat": 25.5759931,
+    "lon": 91.8827872
+  },
+  "Aizawl, Mizoram, India": {
+    "lat": 23.7277631,
+    "lon": 92.7179947
+  },
+  "Bhubaneswar, Odisha, India": {
+    "lat": 20.2602964,
+    "lon": 85.8394521
+  },
+  "Puducherry, India": {
+    "lat": 10.9156489,
+    "lon": 79.8069488
+  },
+  "Chandigarh, Punjab, India": {
+    "lat": 30.7687236,
+    "lon": 76.5765186
+  },
+  "Jaipur, Rajasthan, India": {
+    "lat": 26.9154576,
+    "lon": 75.8189817
+  },
+  "Gangtok, Sikkim, India": {
+    "lat": 27.329046,
+    "lon": 88.6122673
+  },
+  "Chennai, Tamil Nadu, India": {
+    "lat": 13.0800915,
+    "lon": 80.2807978
+  },
+  "Agartala, Tripura, India": {
+    "lat": 23.8312377,
+    "lon": 91.2823821
+  },
+  "Dehradun, Uttarakhand, India": {
+    "lat": 30.3255646,
+    "lon": 78.0436813
+  },
+  "Lucknow, Uttar Pradesh, India": {
+    "lat": 26.8381,
+    "lon": 80.9346001
+  },
+  "Kolkata, West Bengal, India": {
+    "lat": 22.5726459,
+    "lon": 88.3638953
+  },
+  "New Delhi, Delhi, India": {
+    "lat": 28.6138954,
+    "lon": 77.2090057
+  },
+  "Vadodara, Gujarat, India": {
+    "lat": 22.2973142,
+    "lon": 73.1942567
+  },
+  "Pune, Maharashtra, India": {
+    "lat": 18.5213738,
+    "lon": 73.8545071
+  },
+  "Bharuch, Gujarat, India": {
+    "lat": 21.7080427,
+    "lon": 72.9956936
+  },
+  "Jodhpur, Rajasthan, India": {
+    "lat": 26.2967719,
+    "lon": 73.0351433
+  },
+  "Malappuram, Kerala, India": {
+    "lat": 11.1065685,
+    "lon": 76.1101742
+  },
+  "Jalandhar, Punjab, India": {
+    "lat": 31.2922312,
+    "lon": 75.5678878
+  },
+  "Indore, Madhya Pradesh, India": {
+    "lat": 22.7203616,
+    "lon": 75.8681996
+  },
+  "Nava Raipur, Chhattisgarh, India": {
+    "lat": 21.1610268,
+    "lon": 81.7864412
+  },
+  "Aurangabad, Maharashtra, India": {
+    "lat": 19.877263,
+    "lon": 75.3390241
+  },
+  "Hyderabad, Telangana, India": {
+    "lat": 17.360589,
+    "lon": 78.4740613
+  },
+  "Mysuru, Karnataka, India": {
+    "lat": 12.3041464,
+    "lon": 76.6529521
+  },
+  "Guntur, Andhra Pradesh, India": {
+    "lat": 16.2915189,
+    "lon": 80.4541588
+  },
+  "Salem, Tamil Nadu, India": {
+    "lat": 11.6469616,
+    "lon": 78.2106958
+  },
+  "Mandi, Himachal Pradesh, India": {
+    "lat": 31.6516617,
+    "lon": 77.0092542
+  },
+  "Howrah, West Bengal, India": {
+    "lat": 22.5736296,
+    "lon": 88.3251045
+  },
+  "Latur, Maharashtra, India": {
+    "lat": 18.3553347,
+    "lon": 76.7548997
+  },
+  "Gurugram, Haryana, India": {
+    "lat": 28.4646148,
+    "lon": 77.0299194
+  },
+  "Assam, India": {
+    "lat": 26.4073841,
+    "lon": 93.2551303
+  },
+  "Ludhiana, Punjab, India": {
+    "lat": 30.9090157,
+    "lon": 75.851601
+  },
+  "Ahmedabad, Gujarat, India": {
+    "lat": 23.0215374,
+    "lon": 72.5800568
+  }
+}

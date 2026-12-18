@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Searchfyi — Discover opportunities. Unlock funding. Build your startup.</title>
+  <meta name="description" content="Searchfyi aggregates Indian government schemes, SC/marginalized entrepreneur loans, startup grants, AI/GPU credits, cloud credits, and accelerators." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body class="bg-white text-slate-900 min-h-screen flex flex-col">
+
+  <!-- ==================== SIMPLE SEARCH-FIRST HOMEPAGE ==================== -->
+  <div id="landing-home" class="min-h-screen flex flex-col justify-between bg-white">
+    <!-- Minimal Clean Navbar -->
+    <header class="px-4 sm:px-8 py-5">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-4">
+        <a href="#home" onclick="navigateTo('home')" class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm">S</span>
+          <span class="font-bold text-base tracking-tight text-slate-900">Searchfyi</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+          <button onclick="navigateTo('directory')" class="hover:text-slate-900 transition">Programs</button>
+          <button onclick="navigateTo('profile')" class="hover:text-slate-900 transition">Eligibility</button>
+          <button onclick="navigateTo('calculator')" class="hover:text-slate-900 transition">Calculator</button>
+          <button onclick="navigateTo('partners')" class="hover:text-slate-900 transition">Partners</button>
+          <button onclick="navigateTo('assistant')" class="hover:text-slate-900 transition">Assistant</button>
+        </nav>
+        <div class="flex items-center gap-2.5">
+          <button onclick="navigateTo('dashboard')" class="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            Dashboard
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Centered Spacious Hero -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-20">
+      <section class="max-w-2xl mx-auto text-center pt-6 pb-14 space-y-5">
+        <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-[1.12]">
+          <span id="landing-total-hero">1,883</span> startup credits, grants &amp; govt schemes
+        </h1>
+        <p class="text-base sm:text-lg text-slate-500 leading-relaxed">
+          Discover Indian government entrepreneurship programmes, NSFDC SC/ST concessional loans, startup grants, and AI &amp; cloud credits — all verified in one place.
+        </p>
+
+        <div class="pt-3 flex flex-wrap items-center justify-center gap-3">
+          <button onclick="navigateTo('profile')" class="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition inline-flex items-center gap-2">
+            <i data-lucide="user-check" class="w-4 h-4"></i>
+            <span>Check My Eligibility</span>
+          </button>
+          <button onclick="navigateTo('directory')" class="px-5 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-sm font-medium hover:bg-slate-50 transition">
+            Open Full Portal &rarr;
+          </button>
+        </div>
+        <p class="text-xs text-slate-400">
+          Built for aspiring unregistered founders, DPIIT startups, MSMEs &amp; SC/ST entrepreneurs.
+        </p>
+      </section>
+
+      <!-- 4 Highlighted Verified Schemes / Programs -->
+      <section class="space-y-3 mb-16">
+        <div class="flex items-center justify-between text-xs text-slate-400 px-0.5">
+          <span>Featured Verified Programmes</span>
+          <button onclick="navigateTo('partners')" class="hover:text-slate-700 underline">91 NSFDC Lending Partners &rarr;</button>
+        </div>
+        <div id="landing-featured-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </section>
+
+      <!-- Clean Search + Toggle Pills + Category Tabs + Scannable Directory Table -->
+      <section class="space-y-5">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="relative flex-1 min-w-[240px] max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="landing-search-input" type="text" placeholder="Search SISFS, NSFDC, AWS, AI credits..." class="w-full pl-10 pr-10 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400" />
+            <span class="hidden sm:inline-flex items-center justify-center w-5 h-5 text-[11px] text-slate-400 border border-slate-200 rounded absolute right-3 top-1/2 -translate-y-1/2">/</span>
+          </div>
+
+          <button id="ltog-govt" onclick="toggleLandingFilter('govt_only')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            Govt schemes
+          </button>
+          <button id="ltog-marg" onclick="toggleLandingFilter('marginalized_only')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            SC / Marginalized
+          </button>
+          <button id="ltog-nopartner" onclick="toggleLandingFilter('no_partner_only')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            No investor needed
+          </button>
+          <button id="ltog-unreg" onclick="toggleLandingFilter('unregistered_only')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+            Unregistered OK
+          </button>
+        </div>
+
+        <!-- Category Pills -->
+        <div id="landing-category-pills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+        <!-- Count & Open Portal link -->
+        <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
+          <span id="landing-table-meta">Loading verified opportunities...</span>
+          <button onclick="openSearchInPortal()" class="font-medium text-slate-700 hover:text-slate-900 underline">
+            Open these results in Portal &rarr;
+          </button>
+        </div>
+
+        <!-- Spacious 4-Column Directory Table -->
+        <div class="overflow-x-auto border-t border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[12px] font-medium text-slate-400">
+                <th class="py-3 pr-4 font-medium w-[28%]">Programme</th>
+                <th class="py-3 px-4 font-medium w-[42%]">Offer</th>
+                <th class="py-3 px-4 font-medium w-[18%]">Access / Eligibility</th>
+                <th class="py-3 pl-4 font-medium text-right w-[12%]">Up to</th>
+              </tr>
+            </thead>
+            <tbody id="landing-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+
+        <div class="pt-3 flex items-center justify-between">
+          <div id="landing-pagination" class="flex items-center gap-2 text-xs text-slate-500"></div>
+          <button onclick="openSearchInPortal()" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Open Full Portal Workspace &rarr;
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Minimal Landing Footer -->
+    <footer class="border-t border-slate-100 py-6 px-4 sm:px-8 text-xs text-slate-500">
+      <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div><strong class="text-slate-700">Searchfyi</strong> · Discover opportunities. Unlock funding. Build your startup. (USD figures shown in INR at ₹85/USD)</div>
+        <div class="flex flex-wrap justify-center gap-x-4 gap-y-1">
+          <a href="https://creditbase.in/developers" target="_blank" rel="noopener" class="hover:text-slate-800 underline">CreditBase</a>
+          <a href="https://www.foundersprime.com/developers" target="_blank" rel="noopener" class="hover:text-slate-800 underline">FoundersPrime</a>
+          <a href="https://startupperks.co" target="_blank" rel="noopener" class="hover:text-slate-800 underline">StartupPerks (CC BY 4.0)</a>
+          <a href="https://startupcredits.fyi/data/" target="_blank" rel="noopener" class="hover:text-slate-800 underline">Startup Credits (CC BY 4.0)</a>
+          <a href="https://www.startupindia.gov.in/content/sih/en/government-schemes.html" target="_blank" rel="noopener" class="hover:text-slate-800 underline">Startup India</a>
+          <a href="https://nsfdc.nic.in/" target="_blank" rel="noopener" class="hover:text-slate-800 underline">NSFDC</a>
+          <a href="https://ubp.msme.gov.in/" target="_blank" rel="noopener" class="hover:text-slate-800 underline">Udyami Bharat</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== FULL SEARCHFYI PORTAL SHELL ==================== -->
+  <div id="portal-shell" class="hidden min-h-screen flex flex-col">
+  <!-- Mobile Header -->
+  <header class="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <button id="mobile-menu-btn" class="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50" aria-label="Open menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+      <button onclick="navigateTo('home')" class="flex items-center gap-2">
+        <span class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm">S</span>
+        <span class="font-bold text-base tracking-tight text-slate-900">Searchfyi</span>
+      </button>
+    </div>
+    <button onclick="navigateTo('profile')" class="text-xs font-medium px-2.5 py-1.5 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50">
+      Eligibility Check
+    </button>
+  </header>
+
+  <div class="flex flex-1 min-h-0">
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-slate-900/30 z-40 lg:hidden"></div>
+
+    <!-- Responsive Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white border-r border-slate-200 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div class="p-4 overflow-y-auto flex-1">
+        <div class="flex items-center justify-between mb-6 px-1">
+          <button onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left" title="Back to Search Home">
+            <span class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shadow-sm">S</span>
+            <div>
+              <div class="font-bold text-base tracking-tight text-slate-900 leading-none">Searchfyi</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">&larr; Search Home</div>
+            </div>
+          </button>
+          <button id="close-sidebar-btn" class="lg:hidden p-1 text-slate-500 hover:text-slate-900">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-2 mb-2">Discover</div>
+        <nav class="space-y-1 mb-5">
+          <button data-nav="directory" class="sidebar-link active">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+            <span>Opportunity Directory</span>
+          </button>
+          <button data-nav="overview" class="sidebar-link">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+            <span>Featured Overview</span>
+          </button>
+          <button data-nav="dashboard" class="sidebar-link">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>My Dashboard</span>
+          </button>
+          <button data-nav="profile" class="sidebar-link">
+            <i data-lucide="user-check" class="w-4 h-4"></i>
+            <span>Founder Profile</span>
+          </button>
+        </nav>
+
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-2 mb-2">Tools &amp; Assistance</div>
+        <nav class="space-y-1 mb-5">
+          <button data-nav="calculator" class="sidebar-link">
+            <i data-lucide="calculator" class="w-4 h-4"></i>
+            <span>Loan Calculator</span>
+          </button>
+          <button data-nav="partners" class="sidebar-link">
+            <i data-lucide="map-pin" class="w-4 h-4"></i>
+            <span>Lending Partners</span>
+          </button>
+          <button data-nav="assistant" class="sidebar-link">
+            <i data-lucide="bot" class="w-4 h-4"></i>
+            <span>Opportunity Assistant</span>
+          </button>
+        </nav>
+
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-2 mb-2">Transparency</div>
+        <nav class="space-y-1">
+          <button data-nav="sources" class="sidebar-link">
+            <i data-lucide="database" class="w-4 h-4"></i>
+            <span>Data Sources &amp; Sync</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Profile Status & Quick Stats -->
+      <div class="p-4 border-t border-slate-200 bg-slate-50/70">
+        <div id="sidebar-profile-box" class="text-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-semibold text-slate-800">Eligibility Profile</span>
+            <span id="sidebar-profile-badge" class="badge badge-slate">Not set</span>
+          </div>
+          <p id="sidebar-profile-hint" class="text-slate-500 mb-2.5 leading-relaxed">Complete your founder profile for deterministic eligibility matching.</p>
+          <button onclick="navigateTo('profile')" class="w-full py-1.5 px-3 rounded-md bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition">
+            Configure Profile
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 bg-white">
+      <!-- Top Utility Bar -->
+      <div class="sticky top-0 z-20 hidden lg:flex items-center justify-between px-8 py-3.5 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div class="flex items-center gap-3 flex-1 max-w-xl">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="global-search-input" type="text" placeholder="Search schemes, grants, NSFDC loans, AI/GPU credits, AWS..." class="w-full pl-9 pr-4 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-500 transition" />
+          </div>
+          <button onclick="runGlobalSearch()" class="px-3.5 py-1.5 text-sm font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">Search</button>
+        </div>
+        <div class="flex items-center gap-3 text-xs">
+          <span id="topbar-count-pill" class="badge badge-slate">Loading dataset...</span>
+          <button onclick="navigateTo('dashboard')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-medium hover:bg-slate-50">
+            <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+            <span>Saved (<span id="topbar-saved-count">0</span>)</span>
+          </button>
+          <button onclick="navigateTo('assistant')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Ask Assistant</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- View Container -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+        <!-- ================= VIEW: PORTAL OVERVIEW ================= -->
+        <section id="view-overview" class="view-section space-y-10">
+          <!-- Crisp Overview Summary -->
+          <div class="border border-slate-200 rounded-2xl p-6 sm:p-8 bg-slate-50/50 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Featured Opportunities Overview</h1>
+                <p class="mt-1 text-sm text-slate-600">Curated highlights across verified Indian government schemes, SC/marginalized loans, and private startup credits.</p>
+              </div>
+              <button onclick="navigateTo('profile')" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 shrink-0">
+                Run Eligibility Check
+              </button>
+            </div>
+            <!-- Live KPI Row -->
+            <div id="home-kpis" class="pt-5 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-5"></div>
+          </div>
+
+          <!-- Browse by Category (8 Categories) -->
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900">Browse by Category</h2>
+                <p class="text-sm text-slate-500">Aggregated from official Indian portals and open startup credit datasets.</p>
+              </div>
+              <button onclick="navigateTo('directory')" class="text-sm font-medium text-blue-600 hover:text-blue-700">View all &rarr;</button>
+            </div>
+            <div id="home-categories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+          </div>
+
+          <!-- Featured Government & Marginalized Entrepreneur Opportunities -->
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900">Featured Government &amp; Marginalized Founder Schemes</h2>
+                <p class="text-sm text-slate-500">Verified programmes from NSFDC, Startup India Playbook (June 2026), and Ministry of MSME.</p>
+              </div>
+              <button onclick="quickFilter('directory', {govt_only: true})" class="text-sm font-medium text-blue-600 hover:text-blue-700">All Govt Schemes &rarr;</button>
+            </div>
+            <div id="home-featured-govt" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+          </div>
+
+          <!-- Featured Private Startup Opportunities -->
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900">Featured Private Startup Credits, Grants &amp; Accelerators</h2>
+                <p class="text-sm text-slate-500">Cloud, AI/GPU compute, and global grants available to Indian &amp; global founders.</p>
+              </div>
+              <button onclick="quickFilter('directory', {category: 'cloud-credits'})" class="text-sm font-medium text-blue-600 hover:text-blue-700">Explore Credits &rarr;</button>
+            </div>
+            <div id="home-featured-private" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: OPPORTUNITY DIRECTORY ================= -->
+        <section id="view-directory" class="view-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">Opportunity Directory</h1>
+              <p class="text-sm text-slate-600 mt-1">Deduplicated opportunities across all 7 verified sources with real-time eligibility classification.</p>
+            </div>
+            <div id="dir-total-label" class="text-sm font-medium text-slate-600">Loading...</div>
+          </div>
+
+          <!-- 8 Category Tabs -->
+          <div id="dir-category-tabs" class="flex items-center gap-2 overflow-x-auto pb-2"></div>
+
+          <!-- Search & Filter Controls -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-5 relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="dir-search" type="text" placeholder="Search programme, provider, eligibility..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+              </div>
+              <div class="md:col-span-2">
+                <select id="dir-source" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500">
+                  <option value="">All Sources</option>
+                  <option value="nsfdc">NSFDC Official</option>
+                  <option value="startup_india">Startup India</option>
+                  <option value="ubp_msme">Udyami Bharat (MSME)</option>
+                  <option value="creditbase">CreditBase API</option>
+                  <option value="startupperks">StartupPerks (CC BY 4.0)</option>
+                  <option value="startupcredits_fyi">Startup Credits (CC BY 4.0)</option>
+                  <option value="foundersprime">FoundersPrime API</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <select id="dir-match-filter" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500">
+                  <option value="">All Match Levels</option>
+                  <option value="Potential Match">Potential Match</option>
+                  <option value="Partially Matched">Partially Matched</option>
+                  <option value="Needs Verification">Needs Verification</option>
+                  <option value="Not Eligible">Not Eligible</option>
+                </select>
+              </div>
+              <div class="md:col-span-3">
+                <select id="dir-sort" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500">
+                  <option value="relevance">Sort: Relevance / Best Match</option>
+                  <option value="value_desc">Sort: Highest Value</option>
+                  <option value="verified_desc">Sort: Recently Verified</option>
+                  <option value="name_asc">Sort: Programme Name (A–Z)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-slate-700">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="chk-india" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                <span>India Eligible</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="chk-govt" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                <span>Govt &amp; Public Sector Only</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="chk-marginalized" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                <span>SC / Marginalized / Women Focus</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="chk-unregistered" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                <span>Unregistered / Aspiring Friendly</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="chk-nopartner" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                <span>No VC / Investor Needed</span>
+              </label>
+              <button onclick="resetDirectoryFilters()" class="ml-auto text-blue-600 hover:underline font-medium">Reset filters</button>
+            </div>
+          </div>
+
+          <!-- Cards Grid -->
+          <div id="dir-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+
+          <!-- Pagination -->
+          <div id="dir-pagination" class="flex items-center justify-between pt-4 border-t border-slate-200"></div>
+        </section>
+
+        <!-- ================= VIEW: FOUNDER PROFILE ================= -->
+        <section id="view-profile" class="view-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">Founder Profile &amp; Eligibility Questionnaire</h1>
+              <p class="text-sm text-slate-600 mt-1">Supports both incorporated startups and aspiring entrepreneurs who haven't registered a company yet.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="applyDemoPersona('sc_aspiring')" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">Demo: Aspiring SC Founder</button>
+              <button type="button" onclick="applyDemoPersona('dpiit_saas')" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">Demo: DPIIT AI Startup</button>
+            </div>
+          </div>
+
+          <form id="profile-form" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- Venture & Geography -->
+              <div class="card-base p-6 space-y-4">
+                <h2 class="font-semibold text-base text-slate-900 flex items-center gap-2">
+                  <i data-lucide="building-2" class="w-4 h-4 text-blue-600"></i>
+                  <span>1. Founder &amp; Location Details</span>
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Founder / Venture Name</label>
+                    <input id="pf-name" type="text" placeholder="e.g. Aarav Tech / Aspirant Name" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Country</label>
+                    <select id="pf-country" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                      <option value="IN">India (IN)</option>
+                      <option value="US">United States (US)</option>
+                      <option value="GB">United Kingdom (GB)</option>
+                      <option value="SG">Singapore (SG)</option>
+                      <option value="GLOBAL">Other / Global</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">State / Union Territory</label>
+                    <select id="pf-state" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                      <option value="">Select State / UT</option>
+                      <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option>
+                      <option>Bihar</option><option>Chandigarh</option><option>Chhattisgarh</option>
+                      <option>Delhi</option><option>Goa</option><option>Gujarat</option>
+                      <option>Haryana</option><option>Himachal Pradesh</option><option>Jammu &amp; Kashmir</option>
+                      <option>Jharkhand</option><option>Karnataka</option><option>Kerala</option>
+                      <option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option>
+                      <option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option>
+                      <option>Odisha</option><option>Puducherry</option><option>Punjab</option>
+                      <option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option>
+                      <option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option>
+                      <option>Uttarakhand</option><option>West Bengal</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">District / City</label>
+                    <input id="pf-district" type="text" placeholder="e.g. Pune, Bengaluru, Lucknow" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Business Industry / Sector</label>
+                    <input id="pf-industry" type="text" placeholder="e.g. AI/SaaS, Manufacturing, AgriTech, Retail" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stage & Registration -->
+              <div class="card-base p-6 space-y-4">
+                <h2 class="font-semibold text-base text-slate-900 flex items-center gap-2">
+                  <i data-lucide="file-check-2" class="w-4 h-4 text-blue-600"></i>
+                  <span>2. Stage, Registration &amp; Funding</span>
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Startup Stage</label>
+                    <select id="pf-stage" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                      <option value="idea">Idea / Aspiring Founder</option>
+                      <option value="mvp">MVP / Prototype</option>
+                      <option value="early">Early Revenue / Seed</option>
+                      <option value="growth">Growth / Scaling</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Company Registration Status</label>
+                    <select id="pf-reg" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                      <option value="unregistered">Unregistered / Not Incorporated Yet</option>
+                      <option value="proprietorship">Sole Proprietorship</option>
+                      <option value="partnership_llp">Partnership / LLP</option>
+                      <option value="pvt_ltd">Private Limited / OPC</option>
+                      <option value="msme_coop">Registered MSME / Cooperative</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Company Age (Years)</label>
+                    <input id="pf-age" type="number" min="0" step="0.5" value="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Prior External Funding Raised (INR ₹)</label>
+                    <input id="pf-funding-usd" type="number" min="0" step="50000" value="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                  </div>
+                  <div class="sm:col-span-2 flex flex-wrap gap-6 pt-1">
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                      <input id="pf-dpiit" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                      <span>DPIIT Recognised Startup</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                      <input id="pf-udyam" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                      <span>Udyam (MSME) Registered</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Social Category & Income (Optional / SIH26092) -->
+              <div class="card-base p-6 space-y-4">
+                <h2 class="font-semibold text-base text-slate-900 flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                  <span>3. Inclusion &amp; Scheme Criteria (Optional)</span>
+                </h2>
+                <p class="text-xs text-slate-500">Used strictly to match targeted government schemes like NSFDC, Stand-Up India, National SC-ST Hub, and VCF-SC.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Social Category (Optional)</label>
+                    <select id="pf-social" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                      <option value="unspecified">Prefer not to specify</option>
+                      <option value="sc">Scheduled Caste (SC)</option>
+                      <option value="st">Scheduled Tribe (ST)</option>
+                      <option value="obc">OBC</option>
+                      <option value="general">General</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Annual Family Income (INR ₹, optional)</label>
+                    <input id="pf-income" type="number" min="0" step="10000" placeholder="e.g. 350000 (NSFDC limit ₹5,00,000)" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Required Funding Amount (INR ₹)</label>
+                    <input id="pf-req-funding" type="number" min="0" step="50000" placeholder="e.g. 500000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                  </div>
+                  <div class="flex items-end pb-2">
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                      <input id="pf-woman" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                      <span>Woman Founder / Co-founder</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Required Benefits -->
+              <div class="card-base p-6 space-y-4">
+                <h2 class="font-semibold text-base text-slate-900 flex items-center gap-2">
+                  <i data-lucide="check-square" class="w-4 h-4 text-blue-600"></i>
+                  <span>4. Required Business Benefits</span>
+                </h2>
+                <div class="grid grid-cols-2 gap-3 text-sm text-slate-700">
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" name="pf-benefit" value="govt_schemes" class="rounded border-slate-300 text-blue-600" /> Government Schemes</label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" name="pf-benefit" value="grants" class="rounded border-slate-300 text-blue-600" /> Grants &amp; Seed Funds</label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" name="pf-benefit" value="loans" class="rounded border-slate-300 text-blue-600" /> Concessional Business Loans</label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" name="pf-benefit" value="cloud_credits" class="rounded border-slate-300 text-blue-600" /> Cloud Credits</label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" name="pf-benefit" value="ai_credits" class="rounded border-slate-300 text-blue-600" /> AI API &amp; GPU Credits</label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" name="pf-benefit" value="startup_credits" class="rounded border-slate-300 text-blue-600" /> Dev &amp; Startup Perks</label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" name="pf-benefit" value="software_discounts" class="rounded border-slate-300 text-blue-600" /> SaaS Discounts</label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" name="pf-benefit" value="accelerators" class="rounded border-slate-300 text-blue-600" /> Accelerators &amp; Incubators</label>
+                </div>
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <span id="profile-save-msg" class="text-xs text-emerald-700 font-medium"></span>
+                  <button type="submit" class="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                    Save &amp; Run Eligibility Match
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- ================= VIEW: PERSONALIZED DASHBOARD ================= -->
+        <section id="view-dashboard" class="view-section hidden space-y-8">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">Personalized Opportunity Dashboard</h1>
+              <p id="dash-subtitle" class="text-sm text-slate-600 mt-1">Loading personalized recommendations...</p>
+            </div>
+            <button onclick="navigateTo('profile')" class="px-4 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50">
+              Update Founder Profile
+            </button>
+          </div>
+
+          <!-- Match Summary Cards -->
+          <div id="dash-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+          <!-- Saved Programmes -->
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 mb-3">Saved Programmes</h2>
+            <div id="dash-saved" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Recommended Top Matches -->
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 mb-3">Recommended Opportunities</h2>
+            <div id="dash-recommended" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Matching Govt Schemes -->
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 mb-3">Matching Government Schemes</h2>
+            <div id="dash-govt" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Matching Startup & AI Credits -->
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 mb-3">Matching Startup, AI &amp; Cloud Credits</h2>
+            <div id="dash-credits" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Available Funding & Deadlines + Recently Added -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 mb-3">Deadlines &amp; Window Status</h2>
+              <div id="dash-deadlines" class="space-y-3"></div>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 mb-3">Recently Verified Opportunities</h2>
+              <div id="dash-recent" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: FINANCIAL CALCULATOR ================= -->
+        <section id="view-calculator" class="view-section hidden space-y-6">
+          <div class="border-b border-slate-200 pb-5">
+            <h1 class="text-2xl font-bold text-slate-900">Financial Loan &amp; Repayment Calculator</h1>
+            <p class="text-sm text-slate-600 mt-1">Simulate installments, interest, and moratorium schedules with verified NSFDC, Stand-Up India, MUDRA &amp; VCF-SC scheme presets.</p>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-900 flex items-start gap-2.5">
+            <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <span><strong>Indicative Estimate Notice:</strong> Calculator results are estimates for planning purposes. Actual sanctioned amount, interest rate, moratorium terms, and repayment schedule are determined by the lending institution / SCA.</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Inputs & Presets -->
+            <div class="lg:col-span-5 card-base p-6 space-y-5">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Load Verified Scheme Preset</label>
+                <select id="calc-preset-select" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                  <option value="">Custom Loan Parameters</option>
+                </select>
+                <p id="calc-preset-notes" class="text-xs text-slate-500 mt-1.5"></p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-medium text-slate-700 mb-1">Loan Amount (₹ INR)</label>
+                  <input id="calc-amount" type="number" min="1000" step="5000" value="500000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 mb-1">Annual Interest Rate (%)</label>
+                  <input id="calc-rate" type="number" min="0" max="40" step="0.1" value="8.0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 mb-1">Repayment Tenure (Months)</label>
+                  <input id="calc-tenure" type="number" min="3" max="240" step="3" value="84" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 mb-1">Repayment Frequency</label>
+                  <select id="calc-freq" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                    <option value="quarterly">Quarterly (NSFDC Standard)</option>
+                    <option value="monthly">Monthly (EMI)</option>
+                    <option value="half_yearly">Half-Yearly</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 mb-1">Moratorium Period (Months)</label>
+                  <input id="calc-moratorium" type="number" min="0" max="36" step="1" value="6" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-medium text-slate-700 mb-1">Moratorium Interest Handling</label>
+                  <select id="calc-mora-mode" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                    <option value="interest_only">Interest-Only Paid During Moratorium</option>
+                    <option value="capitalized">Deferred &amp; Capitalized into Principal</option>
+                  </select>
+                </div>
+              </div>
+
+              <button id="calc-run-btn" type="button" onclick="runCalculation()" class="w-full py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                Calculate Repayment Estimate
+              </button>
+            </div>
+
+            <!-- Outputs & Charts -->
+            <div class="lg:col-span-7 space-y-5">
+              <div id="calc-summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+              <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div class="md:col-span-2 card-base p-4">
+                  <div class="text-xs font-semibold text-slate-700 mb-2">Principal vs. Interest</div>
+                  <div class="h-52 relative">
+                    <canvas id="calc-donut-chart"></canvas>
+                  </div>
+                </div>
+                <div class="md:col-span-3 card-base p-4">
+                  <div class="text-xs font-semibold text-slate-700 mb-2">Repayment Breakdown Over Time</div>
+                  <div class="h-52 relative">
+                    <canvas id="calc-bar-chart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Amortization Breakdown Table -->
+          <div class="card-base overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-slate-900">Installment Schedule Breakdown (Estimate)</h2>
+              <span id="calc-schedule-meta" class="text-xs text-slate-500"></span>
+            </div>
+            <div class="overflow-x-auto max-h-96">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-2.5 font-semibold">Period</th>
+                    <th class="px-4 py-2.5 font-semibold">Phase</th>
+                    <th class="px-4 py-2.5 font-semibold text-right">Opening Balance</th>
+                    <th class="px-4 py-2.5 font-semibold text-right">Installment</th>
+                    <th class="px-4 py-2.5 font-semibold text-right">Principal</th>
+                    <th class="px-4 py-2.5 font-semibold text-right">Interest</th>
+                    <th class="px-4 py-2.5 font-semibold text-right">Closing Balance</th>
+                  </tr>
+                </thead>
+                <tbody id="calc-schedule-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: AUTHORIZED LENDING PARTNER LOCATOR ================= -->
+        <section id="view-partners" class="view-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">Authorized Lending Partner Locator</h1>
+              <p class="text-sm text-slate-600 mt-1">Verified NSFDC State Channelizing Agencies (SCAs), Public Sector Banks, RRBs, NBFC-MFIs, and Financial Institutions.</p>
+            </div>
+            <div id="partner-total-label" class="text-sm font-medium text-slate-600">Loading partners...</div>
+          </div>
+
+          <!-- Search & State/Type Filters -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-5 relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="partner-search" type="text" placeholder="Search by institution name, city, PIN code..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg" />
+            </div>
+            <div class="sm:col-span-3">
+              <select id="partner-state" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+                <option value="all">All States &amp; UTs</option>
+              </select>
+            </div>
+            <div class="sm:col-span-4">
+              <select id="partner-type" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+                <option value="all">All Partner Categories</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Map + Directory Split -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-6 order-1 lg:order-2">
+              <div class="sticky top-20 space-y-2">
+                <div id="partner-map"></div>
+                <p class="text-[11px] text-slate-500">
+                  Map powered by Leaflet &amp; OpenStreetMap. Markers reflect verified head/regional office cities from official NSFDC circulars; pan-India networks without a single HQ address appear in the directory list only.
+                </p>
+              </div>
+            </div>
+            <div id="partner-list" class="lg:col-span-6 order-2 lg:order-1 space-y-3"></div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: AI OPPORTUNITY ASSISTANT ================= -->
+        <section id="view-assistant" class="view-section hidden space-y-6">
+          <div class="border-b border-slate-200 pb-5">
+            <h1 class="text-2xl font-bold text-slate-900">Opportunity Assistant</h1>
+            <p class="text-sm text-slate-600 mt-1">Grounded strictly in verified Searchfyi database records — every recommendation cites real eligibility terms and official source links.</p>
+          </div>
+
+          <!-- Suggested Prompts -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="askSample('Which startup grants are available for Indian founders?')" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100">Which startup grants are available for Indian founders?</button>
+            <button onclick="askSample('Which AI companies offer free API credits?')" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100">Which AI companies offer free API credits?</button>
+            <button onclick="askSample('What government loans are available for SC entrepreneurs?')" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100">What government loans are available for SC entrepreneurs?</button>
+            <button onclick="askSample('Which cloud credits can unregistered startups access?')" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100">Which cloud credits can unregistered startups access?</button>
+          </div>
+
+          <!-- Chat History & Input -->
+          <div class="card-base p-5 space-y-5">
+            <div id="assistant-messages" class="space-y-4 min-h-[280px] max-h-[540px] overflow-y-auto pr-1">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700">
+                Ask me about government schemes, SC/ST concessional loans, startup grants, AI/GPU API credits, or cloud perks for unregistered founders. Responses are grounded directly in Searchfyi's SQLite database.
+              </div>
+            </div>
+            <form id="assistant-form" class="flex gap-2.5 pt-3 border-t border-slate-200">
+              <input id="assistant-input" type="text" placeholder="Ask a question about startup funding, schemes, or credits..." class="flex-1 px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition shrink-0">
+                Ask
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: DATA SOURCES & SYNC ================= -->
+        <section id="view-sources" class="view-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">Data Sources, Attribution &amp; Sync Logs</h1>
+              <p class="text-sm text-slate-600 mt-1">All APIs and open datasets are cached locally in SQLite so Searchfyi works reliably even offline.</p>
+            </div>
+            <button id="sync-now-btn" onclick="triggerLiveSync()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Sync Live APIs</span>
+            </button>
+          </div>
+
+          <div id="sync-banner" class="hidden p-3.5 rounded-lg border text-xs"></div>
+
+          <div id="sources-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+          <div class="card-base overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 font-semibold text-sm text-slate-900">Recent Synchronization Logs</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-2.5 font-semibold">Source</th>
+                    <th class="px-4 py-2.5 font-semibold">Status</th>
+                    <th class="px-4 py-2.5 font-semibold">Fetched</th>
+                    <th class="px-4 py-2.5 font-semibold">Imported</th>
+                    <th class="px-4 py-2.5 font-semibold">Details</th>
+                    <th class="px-4 py-2.5 font-semibold">Finished At</th>
+                  </tr>
+                </thead>
+                <tbody id="sync-logs-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Footer Attribution -->
+      <footer class="border-t border-slate-200 mt-12 py-6 px-4 sm:px-8 text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div>
+            <strong class="text-slate-700">Searchfyi</strong> · SIH26092 Opportunity Discovery &amp; Eligibility Platform
+          </div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1">
+            <span>Data attributions:</span>
+            <a href="https://creditbase.in/developers" target="_blank" rel="noopener" class="hover:text-slate-800 underline">CreditBase</a>
+            <a href="https://www.foundersprime.com/developers" target="_blank" rel="noopener" class="hover:text-slate-800 underline">FoundersPrime</a>
+            <a href="https://startupperks.co" target="_blank" rel="noopener" class="hover:text-slate-800 underline">StartupPerks (CC BY 4.0)</a>
+            <a href="https://startupcredits.fyi/data/" target="_blank" rel="noopener" class="hover:text-slate-800 underline">Startup Credits (CC BY 4.0)</a>
+            <a href="https://www.startupindia.gov.in/content/sih/en/government-schemes.html" target="_blank" rel="noopener" class="hover:text-slate-800 underline">Startup India</a>
+            <a href="https://nsfdc.nic.in/" target="_blank" rel="noopener" class="hover:text-slate-800 underline">NSFDC</a>
+            <a href="https://ubp.msme.gov.in/" target="_blank" rel="noopener" class="hover:text-slate-800 underline">Udyami Bharat (MSME)</a>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+  </div> <!-- end #portal-shell -->
+
+  <!-- Opportunity Detail Modal -->
+  <div id="opp-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
+        <div>
+          <div id="modal-badges" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <h3 id="modal-title" class="text-lg font-bold text-slate-900"></h3>
+          <p id="modal-provider" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="closeOppModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6 overflow-y-auto space-y-5 text-sm"></div>
+      <div id="modal-footer" class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
