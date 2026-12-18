@@ -1622,6 +1622,13 @@ async function hydrateFromLocalStorage() {
     if (Array.isArray(savedSlugs) && savedSlugs.length) {
       await apiFetch("/api/saved", { method: "POST", body: JSON.stringify({ slugs: savedSlugs }) });
     }
+
+    const ov = await apiFetch("/api/overview");
+    const st = ov.stats || {};
+    const pill = document.getElementById("topbar-count-pill");
+    if (pill) pill.textContent = `${(st.total_opportunities || 0).toLocaleString()} verified opportunities`;
+    const savedBadge = document.getElementById("topbar-saved-count");
+    if (savedBadge) savedBadge.textContent = st.saved_count || 0;
   } catch {}
 }
 
